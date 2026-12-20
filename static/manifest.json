@@ -1,0 +1,22 @@
+{
+  "name": "V2P - Voice to Procedure",
+  "short_name": "V2P",
+  "description": "Convert voice to structured procedures",
+  "start_url": "/voice-to-procedure",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#05070d",
+  "theme_color": "#2563eb",
+  "icons": [
+    {
+      "src": "/static/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/static/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

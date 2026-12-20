@@ -1014,6 +1014,7 @@ def translator():
     return render_template("translator.html", saved=saved)
 
 
+
 # ---------------- VOICE → DETAILS → GENERATE ----------------
 
 @app.route("/voice-to-procedure", methods=["GET", "POST"])
@@ -1275,6 +1276,12 @@ def init_db():
     conn.close()
     return "Database tables created successfully!"
 
+
+
+# ---------------- PWA SERVICE WORKER ----------------
+@app.route("/sw.js")
+def service_worker():
+    return app.send_static_file("sw.js")
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))

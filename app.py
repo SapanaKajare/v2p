@@ -528,17 +528,6 @@ def login_required(fn):
     return wrapper
 
 
-def api_login_required(fn):
-    """For AJAX/JSON routes: return JSON 401 instead of an HTML redirect."""
-    from functools import wraps
-    @wraps(fn)
-    def wrapper(*args, **kwargs):
-        if "user_id" not in session:
-            return jsonify({"error": "Session expired. Please login again."}), 401
-        return fn(*args, **kwargs)
-    return wrapper
-
-
 def admin_required(fn):
     from functools import wraps
     @wraps(fn)
@@ -553,114 +542,78 @@ def admin_required(fn):
     return wrapper
 
 
-# ---------------- BACKEND TRANSCRIBE (CHUNKED - handles long audio) ----------------
+# ---------------- BACKEND TRANSCRIBE (FASTER + UNLIMITED) ----------------
 def transcribe_audio_file(path, lang="en"):
     import speech_recognition as sr
     from pydub import AudioSegment
     from pydub.silence import detect_leading_silence
 
-    cleaned_path = None
     try:
         sound = AudioSegment.from_file(path)
-        duration_ms = len(sound)
-        print("Audio duration ms:", duration_ms)
 
-        if duration_ms < 500:
-            raise Exception("Audio too short.")
-
-        # Trim leading silence only (fast)
+        # Faster: trim start only (not full reverse scan)
         start_trim = detect_leading_silence(sound, silence_threshold=-45.0, chunk_size=25)
-        if start_trim >= duration_ms - 500:
-            start_trim = 0
+        duration = len(sound)
+        trimmed = sound[start_trim:] if duration - start_trim > 1000 else sound
 
-        trimmed = sound[start_trim:]
+        # Filter fan rumble + hiss, boost voice
         filtered = trimmed.high_pass_filter(350).low_pass_filter(3000)
-        filtered = filtered.apply_gain(+6)
+        filtered = filtered.apply_gain(+8)
 
-        base, _ = os.path.splitext(path)
-        cleaned_path = base + "_clean.wav"
-        filtered.export(cleaned_path, format="wav")
-        path = cleaned_path
-        sound = filtered
+        cleaned = path.replace(".wav", "_clean.wav")
+        filtered.export(cleaned, format="wav")
+        path = cleaned
+
     except Exception as e:
-        print("Audio clean failed:", repr(e))
-        try:
-            sound = AudioSegment.from_file(path)
-        except Exception as e2:
-            raise Exception(f"Could not read audio file: {e2}")
+        print("Audio clean failed:", e)
 
     recognizer = sr.Recognizer()
     recognizer.energy_threshold = 300
     recognizer.dynamic_energy_threshold = True
     recognizer.pause_threshold = 0.8
 
-    selected_map = {"en": "en-US", "hi": "hi-IN", "mr": "mr-IN",
-                    "es": "es-ES", "fr": "fr-FR"}
+    with sr.AudioFile(path) as source:
+        audio = recognizer.record(source)
+
+    selected_map = {
+        "en": "en-US",
+        "hi": "hi-IN",
+        "mr": "mr-IN",
+        "es": "es-ES",
+        "fr": "fr-FR"
+    }
     selected = selected_map.get(lang, "en-US")
 
     langs_to_try = [selected, "en-US", "hi-IN", "mr-IN", "es-ES", "fr-FR"]
-    ordered = list(dict.fromkeys(langs_to_try))
+    seen = set()
+    ordered = []
+    for l in langs_to_try:
+        if l not in seen:
+            seen.add(l)
+            ordered.append(l)
 
-    # 25-second chunks keep every Google Speech call fast (no Render timeout)
-    CHUNK_MS = 25000
-    total_ms = len(sound)
-    all_text = []
-    first_error = None
+    best_text = ""
+    last_error = None
 
-    base, _ = os.path.splitext(path)
-    chunk_paths = []
+    for language in ordered:
+        try:
+            text = recognizer.recognize_google(audio, language=language)
+            if text and len(text.strip()) > len(best_text.strip()):
+                best_text = text
+            if best_text and len(best_text.strip()) >= 4:
+                break
+        except sr.UnknownValueError:
+            last_error = "Audio was unclear"
+            continue
+        except sr.RequestError as e:
+            last_error = f"Google Speech API unreachable: {e}"
+            continue
 
-    try:
-        for start in range(0, total_ms, CHUNK_MS):
-            chunk = sound[start:start + CHUNK_MS]
-            if len(chunk) < 500:
-                continue
-
-            chunk_path = f"{base}_chunk_{start}.wav"
-            chunk_paths.append(chunk_path)
-            chunk.export(chunk_path, format="wav")
-
-            best_text = ""
-            for language in ordered:
-                try:
-                    with sr.AudioFile(chunk_path) as source:
-                        audio = recognizer.record(source)
-                    text = recognizer.recognize_google(audio, language=language)
-                    if text and len(text.strip()) > len(best_text.strip()):
-                        best_text = text.strip()
-                    if best_text and len(best_text) >= 4:
-                        break
-                except sr.UnknownValueError:
-                    if first_error is None:
-                        first_error = "Audio unclear"
-                    continue
-                except sr.RequestError as e:
-                    if first_error is None:
-                        first_error = f"Google Speech API unreachable: {e}"
-                    continue
-
-            if best_text:
-                all_text.append(best_text)
-    finally:
-        for cp in chunk_paths:
-            try:
-                if os.path.exists(cp):
-                    os.remove(cp)
-            except Exception:
-                pass
-        if cleaned_path:
-            try:
-                if os.path.exists(cleaned_path):
-                    os.remove(cleaned_path)
-            except Exception:
-                pass
-
-    final = " ".join(all_text).strip()
-    if final:
-        return final
+    if best_text:
+        return best_text
 
     raise Exception(
-        first_error or "Speech unclear or too much background noise. Move closer to mic and speak clearly."
+        last_error or "Speech unclear or too much background noise. Move closer to mic and speak clearly."
     )
 
 
@@ -695,13 +648,11 @@ def translate_text(text, target_lang="en", source_lang="auto"):
         return text
 
 
-# ---------------- AJAX TRANSCRIBE ROUTE (ALWAYS JSON) ----------------
+# ---------------- AJAX TRANSCRIBE ROUTE ----------------
 
 @app.route("/transcribe", methods=["POST"])
-@api_login_required
+@login_required
 def transcribe_route():
-    raw_path = None
-    wav_path = None
     try:
         if "audio" not in request.files:
             return jsonify({"error": "No audio file uploaded"}), 400
@@ -716,14 +667,10 @@ def transcribe_route():
         raw_path = os.path.join(upload_dir, f"voice_{uuid.uuid4().hex}.webm")
         audio_file.save(raw_path)
 
-        size = os.path.getsize(raw_path)
-        print("Uploaded size:", size)
-
-        if size < 3000:
+        if os.path.getsize(raw_path) < 3000:
             return jsonify({"error": "Recording too short. Speak at least 1 second."}), 400
 
-        base, _ = os.path.splitext(raw_path)
-        wav_path = base + ".wav"
+        wav_path = raw_path.replace(".webm", ".wav")
 
         try:
             from pydub import AudioSegment
@@ -731,29 +678,25 @@ def transcribe_route():
                 AudioSegment.converter = FFMPEG_PATH
             AudioSegment.from_file(raw_path).export(wav_path, format="wav")
         except Exception as e:
-            print("FFmpeg error:", repr(e))
             return jsonify({"error": f"FFmpeg conversion failed: {e}"}), 500
 
         text = transcribe_audio_file(wav_path, lang=get_lang())
+
+        for p in [raw_path, wav_path]:
+            if os.path.exists(p):
+                os.remove(p)
+
         return jsonify({"transcript": text})
 
     except Exception as e:
-        print("Transcribe error:", repr(e))
+        print("Transcribe error:", e)
         return jsonify({"error": str(e)}), 500
-
-    finally:
-        for p in (raw_path, wav_path):
-            if p and os.path.exists(p):
-                try:
-                    os.remove(p)
-                except Exception:
-                    pass
 
 
 # ---------------- AJAX TRANSLATE ROUTE ----------------
 
 @app.route("/translate-ajax", methods=["POST"])
-@api_login_required
+@login_required
 def translate_ajax():
     try:
         data = request.get_json(silent=True) or {}
@@ -773,7 +716,7 @@ def translate_ajax():
 # ---------------- SAVE / DELETE TRANSLATION ----------------
 
 @app.route("/translator/save", methods=["POST"])
-@api_login_required
+@login_required
 def translator_save():
     try:
         data = request.get_json(silent=True) or {}
@@ -802,7 +745,7 @@ def translator_save():
 
 
 @app.route("/translator/delete/<int:translation_id>", methods=["POST"])
-@api_login_required
+@login_required
 def translator_delete(translation_id):
     conn = get_db_connection()
     cursor = conn.cursor()
@@ -1071,7 +1014,7 @@ def translator():
     return render_template("translator.html", saved=saved)
 
 
-# ---------------- VOICE -> DETAILS -> GENERATE ----------------
+# ---------------- VOICE → DETAILS → GENERATE ----------------
 
 @app.route("/voice-to-procedure", methods=["GET", "POST"])
 @login_required
@@ -1089,8 +1032,7 @@ def voice_to_procedure():
                     raw_path = os.path.join(upload_dir, f"voice_{uuid.uuid4().hex}.webm")
                     audio_file.save(raw_path)
 
-                    base, _ = os.path.splitext(raw_path)
-                    wav_path = base + ".wav"
+                    wav_path = raw_path.replace(".webm", ".wav")
 
                     try:
                         from pydub import AudioSegment

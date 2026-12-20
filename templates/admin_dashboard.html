@@ -6,65 +6,58 @@
     <title>{{ t('admin_dashboard') }} - {{ t('app_name') }}</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
-        body {
-            font-family: "Segoe UI", Arial, sans-serif;
-            background: #0b0f19; color: #e5e7eb; min-height: 100vh;
-            display: flex; flex-direction: column;
-        }
-        .navbar {
-            display: flex; justify-content: space-between; align-items: center;
-            background: #05070d; padding: 16px 32px; border-bottom: 1px solid #1f2937;
-        }
-        .navbar .brand a { color: #fff; font-size: 22px; font-weight: 800; text-decoration: none; }
-        .navbar nav { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-        .navbar nav a { color: #9ca3af; text-decoration: none; font-size: 15px; }
+        body { font-family: "Segoe UI", Arial, sans-serif; background: #0b0f19; color: #e5e7eb; min-height: 100vh; display: flex; flex-direction: column; }
+        .navbar { display: flex; justify-content: space-between; align-items: center; background: #05070d; padding: 12px 18px; border-bottom: 1px solid #1f2937; flex-wrap: wrap; gap: 10px; }
+        .navbar .brand a { color: #fff; font-size: 20px; font-weight: 800; text-decoration: none; }
+        .navbar nav { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .navbar nav a { color: #9ca3af; text-decoration: none; font-size: 14px; }
         .navbar nav a:hover { color: #60a5fa; }
-        .lang-select {
-            background: #0b0f19; color: #e5e7eb; border: 1px solid #374151;
-            border-radius: 8px; padding: 6px 10px; font-size: 13px;
-        }
-        .container { flex: 1; max-width: 1200px; width: 100%; margin: 40px auto; padding: 0 20px; }
-        .welcome {
-            background: linear-gradient(135deg, #111827 0%, #0f172a 100%);
-            border: 1px solid #1f2937; border-radius: 16px;
-            padding: 28px 32px; margin-bottom: 24px;
-        }
-        .welcome h1 { font-size: 26px; color: #f9fafb; margin-bottom: 6px; }
-        .welcome p { color: #9ca3af; font-size: 15px; }
-        .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; margin-bottom: 24px; }
-        .stat { background: #111827; border: 1px solid #1f2937; border-radius: 14px; padding: 22px; }
-        .stat .label { color: #9ca3af; font-size: 13px; text-transform: uppercase; letter-spacing: 1px; }
-        .stat .value { font-size: 32px; font-weight: 800; color: #f9fafb; margin-top: 6px; }
-        .card { background: #111827; padding: 30px; border-radius: 16px; border: 1px solid #1f2937; margin-bottom: 24px; }
-        .card h2 { color: #f9fafb; font-size: 22px; margin-bottom: 16px; }
-        .table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 12px; }
-        .table th {
-            background: #0b0f19; text-align: left; padding: 12px;
-            color: #9ca3af; border-bottom: 1px solid #1f2937;
-            font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px;
-        }
-        .table td { padding: 14px 12px; border-bottom: 1px solid #1f2937; color: #e5e7eb; }
-        .table tr:hover td { background: #1f2937; }
-        .badge {
-            display: inline-block; padding: 4px 10px; border-radius: 999px;
-            font-size: 12px; font-weight: 700; text-transform: uppercase;
-        }
+        .lang-select { background: #0b0f19; color: #e5e7eb; border: 1px solid #374151; border-radius: 8px; padding: 5px 8px; font-size: 12px; }
+        .container { flex: 1; max-width: 1200px; width: 100%; margin: 20px auto; padding: 0 14px; }
+        .welcome { background: linear-gradient(135deg, #111827 0%, #0f172a 100%); border: 1px solid #1f2937; border-radius: 14px; padding: 18px 20px; margin-bottom: 14px; }
+        .welcome h1 { font-size: 20px; color: #f9fafb; margin-bottom: 4px; }
+        .welcome p { color: #9ca3af; font-size: 13px; }
+        .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+        .stat { background: #111827; border: 1px solid #1f2937; border-radius: 12px; padding: 14px; }
+        .stat .label { color: #9ca3af; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; }
+        .stat .value { font-size: 26px; font-weight: 800; color: #f9fafb; margin-top: 4px; }
+        .card { background: #111827; padding: 18px; border-radius: 14px; border: 1px solid #1f2937; margin-bottom: 14px; }
+        .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 10px; }
+        .card h2 { color: #f9fafb; font-size: 17px; }
+        .search-box { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid #374151; background: #0b0f19; color: #e5e7eb; font-size: 14px; margin-bottom: 10px; outline: none; }
+        .table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+        .table th { background: #0b0f19; text-align: left; padding: 10px; color: #9ca3af; border-bottom: 1px solid #1f2937; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; }
+        .table td { padding: 12px 10px; border-bottom: 1px solid #1f2937; color: #e5e7eb; }
+        .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; text-transform: uppercase; }
         .badge.admin { background: #7f1d1d; color: #fecaca; }
         .badge.user { background: #1e3a8a; color: #bfdbfe; }
-        @media (max-width: 800px) {
+        .badge.lang { background: #0b0f19; color: #93c5fd; border: 1px solid #1e3a8a; }
+
+        .mobile-list { display: none; flex-direction: column; gap: 10px; }
+        .mobile-item { background: #0b0f19; border: 1px solid #1f2937; border-radius: 10px; padding: 12px; }
+        .mobile-item .row { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+        .mobile-item .title { font-weight: 700; color: #f9fafb; font-size: 14px; }
+        .mobile-item .meta { color: #9ca3af; font-size: 12px; }
+
+        @media (max-width: 900px) {
+            .stats { grid-template-columns: repeat(2, 1fr); }
+        }
+        @media (max-width: 700px) {
+            .table-wrap { display: none; }
+            .mobile-list { display: flex; }
+            .navbar { flex-direction: column; gap: 8px; }
             .stats { grid-template-columns: 1fr; }
-            .navbar { flex-direction: column; gap: 10px; }
-            .table { font-size: 13px; }
+            .card { padding: 14px; }
         }
     </style>
 </head>
 <body>
-
     <header class="navbar">
         <div class="brand"><a href="/">V2P</a></div>
         <nav>
             <a href="/dashboard">{{ t('dashboard') }}</a>
             <a href="/admin">{{ t('admin_dashboard') }}</a>
+            <a href="/translator">{{ t('friend_translator') }}</a>
             <a href="/voice-to-procedure">{{ t('speak') }}</a>
             <a href="/logout">{{ t('logout') }}</a>
             <select class="lang-select" onchange="location.href='/set-language/' + this.value">
@@ -82,70 +75,89 @@
         </section>
 
         <section class="stats">
-            <div class="stat">
-                <div class="label">{{ t('total_users') }}</div>
-                <div class="value">{{ total_users }}</div>
+            <div class="stat"><div class="label">{{ t('total_users') }}</div><div class="value">{{ total_users }}</div></div>
+            <div class="stat"><div class="label">{{ t('total_procedures') }}</div><div class="value">{{ total_procedures }}</div></div>
+            <div class="stat"><div class="label">{{ t('all_steps') }}</div><div class="value">{{ total_steps }}</div></div>
+            <div class="stat"><div class="label">{{ t('all_warnings') }}</div><div class="value">{{ total_warnings }}</div></div>
+        </section>
+
+        <section class="card">
+            <div class="card-header"><h2>{{ t('all_users') }}</h2></div>
+            <input class="search-box" placeholder="{{ t('search') }} users..." oninput="filterList(this.value, 'usersList')">
+
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                        <tr><th>#</th><th>{{ t('name') }}</th><th>{{ t('email') }}</th><th>{{ t('role') }}</th><th>{{ t('language') }}</th><th>{{ t('created') }}</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for u in users %}
+                        <tr>
+                            <td>{{ u.user_id }}</td>
+                            <td>{{ u.name }}</td>
+                            <td>{{ u.email }}</td>
+                            <td><span class="badge {{ u.role }}">{{ u.role }}</span></td>
+                            <td><span class="badge lang">{{ u.language|upper }}</span></td>
+                            <td>{{ u.created_at }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
             </div>
-            <div class="stat">
-                <div class="label">{{ t('total_procedures') }}</div>
-                <div class="value">{{ total_procedures }}</div>
+
+            <div class="mobile-list" id="usersList">
+                {% for u in users %}
+                <div class="mobile-item" data-search="{{ (u.name ~ ' ' ~ u.email)|lower }}">
+                    <div class="row"><div class="title">#{{ u.user_id }} {{ u.name }}</div><span class="badge {{ u.role }}">{{ u.role }}</span></div>
+                    <div class="meta">{{ u.email }}</div>
+                    <div class="meta">{{ t('language') }}: {{ u.language|upper }} · {{ u.created_at }}</div>
+                </div>
+                {% endfor %}
             </div>
         </section>
 
         <section class="card">
-            <h2>{{ t('all_users') }}</h2>
-            <table class="table">
-                <thead>
-                    <tr>
-                        <th>#</th>
-                        <th>{{ t('name') }}</th>
-                        <th>{{ t('email') }}</th>
-                        <th>{{ t('role') }}</th>
-                        <th>{{ t('language') }}</th>
-                        <th>{{ t('created') }}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for u in users %}
-                    <tr>
-                        <td>{{ u.user_id }}</td>
-                        <td>{{ u.name }}</td>
-                        <td>{{ u.email }}</td>
-                        <td><span class="badge {{ u.role }}">{{ u.role }}</span></td>
-                        <td>{{ u.language|upper }}</td>
-                        <td>{{ u.created_at }}</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </section>
+            <div class="card-header"><h2>{{ t('all_procedures') }}</h2></div>
+            <input class="search-box" placeholder="{{ t('search') }} procedures..." oninput="filterList(this.value, 'procList')">
 
-        <section class="card">
-            <h2>{{ t('all_procedures') }}</h2>
-            <table class="table">
-                <thead>
-                    <tr>
-                        <th>#</th>
-                        <th>{{ t('title_col') }}</th>
-                        <th>{{ t('category_col') }}</th>
-                        <th>{{ t('name') }}</th>
-                        <th>{{ t('created') }}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for p in procedures %}
-                    <tr>
-                        <td>{{ p.procedure_id }}</td>
-                        <td>{{ p.title }}</td>
-                        <td>{{ p.category or "-" }}</td>
-                        <td>{{ p.user_name }}</td>
-                        <td>{{ p.created_at }}</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                        <tr><th>#</th><th>{{ t('title_col') }}</th><th>{{ t('category_col') }}</th><th>{{ t('name') }}</th><th>{{ t('created') }}</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for p in procedures %}
+                        <tr>
+                            <td>{{ p.procedure_id }}</td>
+                            <td>{{ p.title }}</td>
+                            <td>{{ p.category or "-" }}</td>
+                            <td>{{ p.user_name }}</td>
+                            <td>{{ p.created_at }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="mobile-list" id="procList">
+                {% for p in procedures %}
+                <div class="mobile-item" data-search="{{ (p.title ~ ' ' ~ (p.category or '') ~ ' ' ~ p.user_name)|lower }}">
+                    <div class="row"><div class="title">#{{ p.procedure_id }} {{ p.title }}</div></div>
+                    <div class="meta">{{ t('category_col') }}: {{ p.category or "-" }}</div>
+                    <div class="meta">{{ t('name') }}: {{ p.user_name }} · {{ p.created_at }}</div>
+                </div>
+                {% endfor %}
+            </div>
         </section>
     </main>
 
+    <script>
+        function filterList(q, containerId) {
+            q = (q || "").toLowerCase().trim();
+            document.querySelectorAll("#" + containerId + " .mobile-item").forEach(el => {
+                el.style.display = el.dataset.search.includes(q) ? "" : "none";
+            });
+        }
+    </script>
 </body>
 </html>

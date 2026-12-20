@@ -6,75 +6,50 @@
     <title>{{ t('dashboard') }} - {{ t('app_name') }}</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
-        body {
-            font-family: "Segoe UI", Arial, sans-serif;
-            background: #0b0f19; color: #e5e7eb; min-height: 100vh;
-            display: flex; flex-direction: column;
-        }
-        .navbar {
-            display: flex; justify-content: space-between; align-items: center;
-            background: #05070d; padding: 12px 18px; border-bottom: 1px solid #1f2937;
-            flex-wrap: wrap; gap: 10px;
-        }
+        body { font-family: "Segoe UI", Arial, sans-serif; background: #0b0f19; color: #e5e7eb; min-height: 100vh; display: flex; flex-direction: column; }
+        body.light { background: #f3f4f6; color: #111827; }
+        .navbar { display: flex; justify-content: space-between; align-items: center; background: #05070d; padding: 12px 18px; border-bottom: 1px solid #1f2937; flex-wrap: wrap; gap: 10px; }
+        body.light .navbar { background: #ffffff; border-color: #e5e7eb; }
         .navbar .brand a { color: #fff; font-size: 20px; font-weight: 800; text-decoration: none; }
+        body.light .navbar .brand a { color: #111827; }
         .navbar nav { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
         .navbar nav a { color: #9ca3af; text-decoration: none; font-size: 14px; }
         .navbar nav a:hover { color: #60a5fa; }
-        .lang-select {
-            background: #0b0f19; color: #e5e7eb; border: 1px solid #374151;
-            border-radius: 8px; padding: 5px 8px; font-size: 12px;
-        }
+        body.light .navbar nav a { color: #4b5563; }
+        .lang-select { background: #0b0f19; color: #e5e7eb; border: 1px solid #374151; border-radius: 8px; padding: 5px 8px; font-size: 12px; }
+        body.light .lang-select { background: #fff; color: #111827; border-color: #d1d5db; }
+        .theme-btn { background: #1f2937; color: #fff; border: none; padding: 6px 10px; border-radius: 8px; cursor: pointer; font-size: 13px; }
+        body.light .theme-btn { background: #e5e7eb; color: #111827; }
+
         .container { flex: 1; max-width: 1100px; width: 100%; margin: 18px auto; padding: 0 12px; }
-        .welcome {
-            background: linear-gradient(135deg, #111827 0%, #0f172a 100%);
-            border: 1px solid #1f2937; border-radius: 14px;
-            padding: 18px 20px; margin-bottom: 14px;
-        }
+        .welcome { background: linear-gradient(135deg, #111827 0%, #0f172a 100%); border: 1px solid #1f2937; border-radius: 14px; padding: 18px 20px; margin-bottom: 14px; }
+        body.light .welcome { background: #ffffff; border-color: #e5e7eb; }
         .welcome h1 { font-size: 20px; color: #f9fafb; margin-bottom: 4px; }
+        body.light .welcome h1 { color: #111827; }
         .welcome p { color: #9ca3af; font-size: 13px; }
-        .stats {
-            display: grid; grid-template-columns: repeat(3, 1fr);
-            gap: 10px; margin-bottom: 14px;
-        }
-        .stat {
-            background: #111827; border: 1px solid #1f2937;
-            border-radius: 12px; padding: 14px 12px;
-        }
+        .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+        .stat { background: #111827; border: 1px solid #1f2937; border-radius: 12px; padding: 14px 12px; }
+        body.light .stat { background: #ffffff; border-color: #e5e7eb; }
         .stat .label { color: #9ca3af; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; }
         .stat .value { font-size: 24px; font-weight: 800; color: #f9fafb; margin-top: 4px; }
-        .card {
-            background: #111827; padding: 18px; border-radius: 14px;
-            border: 1px solid #1f2937;
-        }
-        .card-header {
-            display: flex; justify-content: space-between; align-items: center;
-            margin-bottom: 14px; flex-wrap: wrap; gap: 10px;
-        }
+        body.light .stat .value { color: #111827; }
+        .card { background: #111827; padding: 18px; border-radius: 14px; border: 1px solid #1f2937; }
+        body.light .card { background: #ffffff; border-color: #e5e7eb; }
+        .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 10px; }
         .card h2 { color: #f9fafb; font-size: 18px; }
-        .btn {
-            display: inline-block; background: #2563eb; color: #fff;
-            padding: 10px 16px; border-radius: 10px; text-decoration: none;
-            font-weight: 700; font-size: 14px;
-        }
-        .btn:hover { background: #1d4ed8; }
-
-        /* Mobile card list instead of wide table */
+        body.light .card h2 { color: #111827; }
+        .btn { display: inline-block; background: #2563eb; color: #fff; padding: 10px 16px; border-radius: 10px; text-decoration: none; font-weight: 700; font-size: 14px; }
+        .search-box { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid #374151; background: #0b0f19; color: #e5e7eb; font-size: 14px; margin-bottom: 12px; outline: none; }
+        body.light .search-box { background: #ffffff; color: #111827; border-color: #d1d5db; }
         .proc-list { display: flex; flex-direction: column; gap: 10px; }
-        .proc-item {
-            background: #0b0f19; border: 1px solid #1f2937;
-            border-radius: 10px; padding: 12px 14px;
-            display: flex; justify-content: space-between; align-items: center;
-            gap: 10px;
-        }
+        .proc-item { background: #0b0f19; border: 1px solid #1f2937; border-radius: 10px; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+        body.light .proc-item { background: #f9fafb; border-color: #e5e7eb; }
         .proc-item .info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
         .proc-title { color: #f9fafb; font-weight: 700; font-size: 14px; word-break: break-word; }
+        body.light .proc-title { color: #111827; }
         .proc-meta { color: #9ca3af; font-size: 12px; }
-        .proc-actions { display: flex; gap: 8px; flex-shrink: 0; }
         .link { color: #60a5fa; text-decoration: none; font-weight: 600; font-size: 13px; }
-        .link:hover { text-decoration: underline; }
-
         .muted { margin-top: 12px; font-size: 13px; color: #9ca3af; }
-
         @media (max-width: 600px) {
             .stats { grid-template-columns: 1fr; }
             .navbar { flex-direction: column; gap: 8px; }
@@ -83,16 +58,18 @@
     </style>
 </head>
 <body>
-
     <header class="navbar">
         <div class="brand"><a href="/">V2P</a></div>
         <nav>
             <a href="/voice-to-procedure">{{ t('speak') }}</a>
+            <a href="/translator">{{ t('friend_translator') }}</a>
             <a href="/dashboard">{{ t('dashboard') }}</a>
+            <a href="/profile">{{ t('profile') }}</a>
             {% if session.get('user_role') == 'admin' %}
                 <a href="/admin">{{ t('admin_dashboard') }}</a>
             {% endif %}
             <a href="/logout">{{ t('logout') }}</a>
+            <button class="theme-btn" onclick="toggleTheme()" title="{{ t('theme') }}">🌓</button>
             <select class="lang-select" onchange="location.href='/set-language/' + this.value">
                 {% for l in available_langs %}
                     <option value="{{ l }}" {% if l == current_lang %}selected{% endif %}>{{ l|upper }}</option>
@@ -108,18 +85,9 @@
         </section>
 
         <section class="stats">
-            <div class="stat">
-                <div class="label">{{ t('procedures') }}</div>
-                <div class="value">{{ total }}</div>
-            </div>
-            <div class="stat">
-                <div class="label">{{ t('steps') }}</div>
-                <div class="value">{{ total_steps }}</div>
-            </div>
-            <div class="stat">
-                <div class="label">{{ t('warnings') }}</div>
-                <div class="value">{{ total_warnings }}</div>
-            </div>
+            <div class="stat"><div class="label">{{ t('procedures') }}</div><div class="value">{{ total }}</div></div>
+            <div class="stat"><div class="label">{{ t('steps') }}</div><div class="value">{{ total_steps }}</div></div>
+            <div class="stat"><div class="label">{{ t('warnings') }}</div><div class="value">{{ total_warnings }}</div></div>
         </section>
 
         <section class="card">
@@ -128,19 +96,17 @@
                 <a class="btn" href="/voice-to-procedure">🎙️ {{ t('new_procedure') }}</a>
             </div>
 
+            <input class="search-box" id="searchProc" placeholder="{{ t('search') }}..." oninput="filterProcedures(this.value)">
+
             {% if procedures %}
-                <div class="proc-list">
+                <div class="proc-list" id="procList">
                     {% for p in procedures %}
-                    <div class="proc-item">
+                    <div class="proc-item" data-search="{{ (p.title ~ ' ' ~ (p.category or ''))|lower }}">
                         <div class="info">
                             <div class="proc-title">{{ p.title }}</div>
-                            <div class="proc-meta">
-                                {{ t('category_col') }}: {{ p.category or "-" }} · {{ p.created_at }}
-                            </div>
+                            <div class="proc-meta">{{ t('category_col') }}: {{ p.category or "-" }} · {{ p.created_at }}</div>
                         </div>
-                        <div class="proc-actions">
-                            <a class="link" href="/procedure/{{ p.procedure_id }}">{{ t('view') }}</a>
-                        </div>
+                        <a class="link" href="/procedure/{{ p.procedure_id }}">{{ t('view') }}</a>
                     </div>
                     {% endfor %}
                 </div>
@@ -150,5 +116,18 @@
         </section>
     </main>
 
+    <script>
+        function filterProcedures(q) {
+            q = (q || "").toLowerCase().trim();
+            document.querySelectorAll("#procList .proc-item").forEach(el => {
+                el.style.display = el.dataset.search.includes(q) ? "" : "none";
+            });
+        }
+        function toggleTheme() {
+            document.body.classList.toggle("light");
+            localStorage.setItem("v2p_theme", document.body.classList.contains("light") ? "light" : "dark");
+        }
+        if (localStorage.getItem("v2p_theme") === "light") document.body.classList.add("light");
+    </script>
 </body>
 </html>

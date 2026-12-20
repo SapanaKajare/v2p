@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="{{ current_lang }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ t('profile') }} - {{ t('app_name') }}</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: "Segoe UI", Arial, sans-serif;
+            background: #0b0f19; color: #e5e7eb; min-height: 100vh;
+            display: flex; flex-direction: column;
+        }
+        .navbar {
+            display: flex; justify-content: space-between; align-items: center;
+            background: #05070d; padding: 14px 28px; border-bottom: 1px solid #1f2937;
+            flex-wrap: wrap; gap: 10px;
+        }
+        .navbar .brand a { color: #fff; font-size: 22px; font-weight: 800; text-decoration: none; }
+        .navbar nav { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+        .navbar nav a { color: #9ca3af; text-decoration: none; font-size: 14px; }
+        .navbar nav a:hover { color: #60a5fa; }
+        .lang-select { background: #0b0f19; color: #e5e7eb; border: 1px solid #374151; border-radius: 8px; padding: 5px 8px; font-size: 12px; }
+        .container { flex: 1; max-width: 700px; width: 100%; margin: 24px auto; padding: 0 16px; }
+        .card { background: #111827; border: 1px solid #1f2937; border-radius: 16px; padding: 24px; }
+        .profile-head { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; }
+        .avatar { width: 64px; height: 64px; border-radius: 50%; background: linear-gradient(135deg, #2563eb, #7c3aed); display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 800; color: #fff; }
+        .profile-head .name { font-size: 20px; font-weight: 700; color: #f9fafb; }
+        .profile-head .email { color: #9ca3af; font-size: 13px; }
+        .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .info-item { background: #0b0f19; border: 1px solid #1f2937; border-radius: 10px; padding: 12px; }
+        .info-item .label { font-size: 11px; color: #9ca3af; text-transform: uppercase; }
+        .info-item .value { color: #e5e7eb; font-size: 14px; margin-top: 4px; }
+        .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; text-transform: uppercase; }
+        .badge.admin { background: #7f1d1d; color: #fecaca; }
+        .badge.user { background: #1e3a8a; color: #bfdbfe; }
+        .btn { display: inline-block; background: #2563eb; color: #fff; padding: 10px 18px; border-radius: 10px; text-decoration: none; font-weight: 700; font-size: 14px; margin-top: 16px; }
+        @media (max-width: 500px) {
+            .info-grid { grid-template-columns: 1fr; }
+            .navbar { flex-direction: column; gap: 8px; padding: 12px 14px; }
+        }
+    </style>
+</head>
+<body>
+    <header class="navbar">
+        <div class="brand"><a href="/">V2P</a></div>
+        <nav>
+            <a href="/voice-to-procedure">{{ t('speak') }}</a>
+            <a href="/translator">{{ t('friend_translator') }}</a>
+            <a href="/dashboard">{{ t('dashboard') }}</a>
+            <a href="/profile">{{ t('profile') }}</a>
+            <a href="/logout">{{ t('logout') }}</a>
+        </nav>
+    </header>
+    <main class="container">
+        <section class="card">
+            <div class="profile-head">
+                <div class="avatar">{{ user.name[0]|upper }}</div>
+                <div>
+                    <div class="name">{{ user.name }}</div>
+                    <div class="email">{{ user.email }}</div>
+                </div>
+            </div>
+            <div class="info-grid">
+                <div class="info-item"><div class="label">{{ t('role') }}</div><div class="value"><span class="badge {{ user.role }}">{{ user.role }}</span></div></div>
+                <div class="info-item"><div class="label">{{ t('language') }}</div><div class="value">{{ user.language|upper }}</div></div>
+                <div class="info-item"><div class="label">{{ t('created') }}</div><div class="value">{{ user.created_at }}</div></div>
+                <div class="info-item"><div class="label">{{ t('procedures') }}</div><div class="value">{{ total }}</div></div>
+            </div>
+            <a class="btn" href="/voice-to-procedure">🎙️ {{ t('new_procedure') }}</a>
+        </section>
+    </main>
+</body>
+</html>

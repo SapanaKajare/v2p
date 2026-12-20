@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="{{ current_lang }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>{{ t('friend_translator') }} - {{ t('app_name') }}</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html, body {
+            height: 100%; overflow: hidden;
+            background: radial-gradient(circle at 50% 35%, #0f1b3d 0%, #05070d 55%, #000 100%);
+            color: #e5e7eb; font-family: "Segoe UI", Arial, sans-serif;
+        }
+        .app {
+            height: 100vh; height: 100dvh;
+            display: flex; flex-direction: column; align-items: center;
+            padding: 12px 14px calc(14px + env(safe-area-inset-bottom));
+            gap: 10px; overflow: hidden;
+        }
+        .topbar {
+            width: 100%; max-width: 760px; display: flex;
+            justify-content: space-between; align-items: center;
+        }
+        .brand { color: #fff; font-size: 20px; font-weight: 800; }
+        .topbar a { color: #9ca3af; text-decoration: none; font-size: 13px; margin-left: 12px; }
+        .topbar a:hover { color: #60a5fa; }
+
+        .card {
+            width: 100%; max-width: 700px;
+            background: #111827; border: 1px solid #1f2937;
+            border-radius: 16px; padding: 16px;
+            display: flex; flex-direction: column; gap: 10px;
+            flex: 1; overflow: auto;
+        }
+        h2 { color: #f9fafb; font-size: 18px; }
+        p.sub { color: #9ca3af; font-size: 12.5px; }
+
+        .orb-small {
+            width: 120px; height: 120px; border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #3b82f6, #1d4ed8 45%, #0b0f19 85%);
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; margin: 4px auto;
+            box-shadow: 0 0 40px rgba(59,130,246,0.45);
+            font-size: 40px;
+        }
+        .orb-small.recording {
+            background: radial-gradient(circle at 30% 30%, #ef4444, #b91c1c 45%, #0b0f19 85%);
+            animation: pulse 1.2s infinite;
+        }
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(239,68,68,0.6); }
+            70% { box-shadow: 0 0 0 20px rgba(239,68,68,0); }
+            100% { box-shadow: 0 0 0 0 rgba(239,68,68,0); }
+        }
+
+        textarea {
+            width: 100%; background: #0b0f19; border: 1px solid #374151;
+            border-radius: 10px; padding: 10px; color: #e5e7eb;
+            font-size: 14px; resize: none; height: 80px; outline: none;
+            font-family: inherit;
+        }
+        textarea:focus { border-color: #3b82f6; }
+
+        .lang-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+        select {
+            background: #0b0f19; color: #e5e7eb; border: 1px solid #374151;
+            border-radius: 8px; padding: 8px 10px; font-size: 13px;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            color: #fff; padding: 11px 16px; border: none; border-radius: 10px;
+            font-weight: 700; cursor: pointer; font-size: 14px;
+        }
+        .btn.green { background: linear-gradient(135deg, #16a34a, #15803d); }
+        .btn.gray { background: #1f2937; }
+
+        .result-box {
+            background: #0b0f19; border: 1px solid #1f2937;
+            border-radius: 10px; padding: 12px; font-size: 14px;
+            color: #e5e7eb; white-space: pre-wrap; line-height: 1.6;
+        }
+        .status-text { font-size: 12.5px; color: #9ca3af; }
+
+        @media (max-width: 600px) {
+            .card { padding: 14px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <div class="topbar">
+            <div class="brand">V2P</div>
+            <div>
+                <a href="/voice-to-procedure">{{ t('speak') }}</a>
+                <a href="/dashboard">{{ t('dashboard') }}</a>
+                <a href="/logout">{{ t('logout') }}</a>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>🌐 {{ t('friend_translator') }}</h2>
+            <p class="sub">Speak any language and translate to your friend's language. Works even if you don't know the language.</p>
+
+            <div class="orb-small" id="tOrb">🎤</div>
+            <div class="status-text" id="tStatus">Tap mic and speak</div>
+
+            <textarea id="srcText" placeholder="Speak or type text here..."></textarea>
+
+            <div class="lang-row">
+                <label style="font-size:12px;color:#cbd5e1;">{{ t('translate_to') }}</label>
+                <select id="targetLang">
+                    <option value="en">English</option>
+                    <option value="hi">हिंदी</option>
+                    <option value="mr">मराठी</option>
+                    <option value="es">Español</option>
+                    <option value="fr">Français</option>
+                </select>
+                <button class="btn" onclick="translateNow()">{{ t('translate') }}</button>
+                <button class="btn green" onclick="readTranslated()">🔊 {{ t('read_aloud') }}</button>
+            </div>
+
+            <div class="status-text" id="tResultStatus"></div>
+            <div class="result-box" id="translatedBox"></div>
+        </div>
+    </div>
+
+    <script>
+        const tOrb = document.getElementById("tOrb");
+        const tStatus = document.getElementById("tStatus");
+        const srcText = document.getElementById("srcText");
+        const targetLang = document.getElementById("targetLang");
+        const translatedBox = document.getElementById("translatedBox");
+        const tResultStatus = document.getElementById("tResultStatus");
+
+        let recognition = null;
+        let recording = false;
+        let baseText = "";
+
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+        if (!SpeechRecognition) {
+            tOrb.style.opacity = "0.4";
+            tOrb.style.cursor = "not-allowed";
+            tStatus.textContent = "Speech not supported. Type manually.";
+        } else {
+            recognition = new SpeechRecognition();
+            recognition.continuous = true;
+            recognition.interimResults = true;
+            recognition.lang = "en-US";
+
+            recognition.onstart = () => {
+                recording = true;
+                tOrb.classList.add("recording");
+                tStatus.textContent = "🎙️ Listening... speak now";
+            };
+            recognition.onresult = (event) => {
+                let interim = "";
+                let finalChunk = "";
+                for (let i = event.resultIndex; i < event.results.length; i++) {
+                    const r = event.results[i];
+                    if (r.isFinal) finalChunk += r[0].transcript + " ";
+                    else interim += r[0].transcript + " ";
+                }
+                if (finalChunk) baseText += finalChunk;
+                srcText.value = (baseText + interim).trim();
+            };
+            recognition.onerror = (event) => {
+                tStatus.textContent = "Error: " + event.error;
+            };
+            recognition.onend = () => {
+                recording = false;
+                tOrb.classList.remove("recording");
+                tStatus.textContent = "Recording stopped";
+            };
+
+            tOrb.addEventListener("click", () => {
+                if (!recording) {
+                    baseText = "";
+                    srcText.value = "";
+                    recognition.start();
+                } else {
+                    recognition.stop();
+                }
+            });
+        }
+
+        async function translateNow() {
+            const text = srcText.value.trim();
+            if (!text) {
+                tResultStatus.textContent = "Please speak or type text first.";
+                return;
+            }
+            tResultStatus.textContent = "Translating...";
+            translatedBox.textContent = "";
+
+            try {
+                const res = await fetch("/translate-ajax", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ text: text, target: targetLang.value })
+                });
+                const data = await res.json();
+                if (data.translated) {
+                    translatedBox.textContent = data.translated;
+                    tResultStatus.textContent = "✅ Translated";
+                } else {
+                    tResultStatus.textContent = "Translation failed: " + (data.error || "unknown");
+                }
+            } catch (e) {
+                tResultStatus.textContent = "Translation failed: " + e.message;
+            }
+        }
+
+        function readTranslated() {
+            if (!("speechSynthesis" in window)) return;
+            const text = translatedBox.textContent.trim();
+            if (!text) return;
+            window.speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.lang = targetLang.value === "hi" ? "hi-IN"
+                        : targetLang.value === "mr" ? "mr-IN"
+                        : targetLang.value === "es" ? "es-ES"
+                        : targetLang.value === "fr" ? "fr-FR"
+                        : "en-US";
+            window.speechSynthesis.speak(utter);
+        }
+    </script>
+</body>
+</html>

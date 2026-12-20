@@ -6,90 +6,59 @@
     <title>{{ procedure.title }} - {{ t('app_name') }}</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
-        body {
-            font-family: "Segoe UI", Arial, sans-serif;
-            background: #0b0f19; color: #e5e7eb; min-height: 100vh;
-            display: flex; flex-direction: column;
-        }
-        .navbar {
-            display: flex; justify-content: space-between; align-items: center;
-            background: #05070d; padding: 16px 32px; border-bottom: 1px solid #1f2937;
-        }
+        body { font-family: "Segoe UI", Arial, sans-serif; background: #0b0f19; color: #e5e7eb; min-height: 100vh; display: flex; flex-direction: column; }
+        .navbar { display: flex; justify-content: space-between; align-items: center; background: #05070d; padding: 14px 28px; border-bottom: 1px solid #1f2937; flex-wrap: wrap; gap: 10px; }
         .navbar .brand a { color: #fff; font-size: 22px; font-weight: 800; text-decoration: none; }
         .navbar nav { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-        .navbar nav a { color: #9ca3af; text-decoration: none; font-size: 15px; }
+        .navbar nav a { color: #9ca3af; text-decoration: none; font-size: 14px; }
         .navbar nav a:hover { color: #60a5fa; }
-        .lang-select {
-            background: #0b0f19; color: #e5e7eb; border: 1px solid #374151;
-            border-radius: 8px; padding: 6px 10px; font-size: 13px;
-        }
-        .container { flex: 1; max-width: 1000px; width: 100%; margin: 40px auto; padding: 0 20px; }
-        .card {
-            background: #111827; padding: 34px; border-radius: 16px;
-            border: 1px solid #1f2937; box-shadow: 0 20px 50px rgba(0,0,0,0.35);
-        }
-        .card-header {
-            display: flex; justify-content: space-between; align-items: center;
-            flex-wrap: wrap; gap: 12px; margin-bottom: 18px;
-        }
-        .card h2 { color: #f9fafb; font-size: 24px; }
-        .card h3 { color: #f9fafb; margin: 24px 0 10px; font-size: 18px; }
-        .btn.secondary {
-            background: #1f2937; color: #e5e7eb; padding: 10px 18px;
-            border-radius: 10px; text-decoration: none; font-weight: 700; font-size: 14px;
-        }
-        .btn.secondary:hover { background: #374151; }
-        .meta { margin-top: 12px; font-size: 14px; color: #9ca3af; }
+        .container { flex: 1; max-width: 1000px; width: 100%; margin: 24px auto; padding: 0 16px; }
+        .card { background: #111827; padding: 24px; border-radius: 16px; border: 1px solid #1f2937; }
+        .card-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+        .card h2 { color: #f9fafb; font-size: 22px; }
+        .card h3 { color: #f9fafb; margin: 20px 0 8px; font-size: 16px; }
+        .meta { font-size: 13px; color: #9ca3af; margin-bottom: 12px; }
         .meta strong { color: #e5e7eb; }
-        .pre {
-            background: #0b0f19; border: 1px solid #1f2937; border-radius: 10px;
-            padding: 16px; white-space: pre-wrap; font-family: Consolas, monospace;
-            font-size: 14px; margin: 8px 0 20px; color: #e5e7eb; line-height: 1.6;
-        }
-        .table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
-        .table th {
-            background: #0b0f19; text-align: left; padding: 12px;
-            color: #9ca3af; border-bottom: 1px solid #1f2937;
-            font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px;
-        }
-        .table td {
-            padding: 14px 12px; border-bottom: 1px solid #1f2937;
-            color: #e5e7eb; vertical-align: top;
-        }
-        .table tr:hover td { background: #1f2937; }
-        .badge {
-            display: inline-block; padding: 4px 10px; border-radius: 999px;
-            font-size: 12px; font-weight: 700; text-transform: capitalize;
-        }
+        .pre { background: #0b0f19; border: 1px solid #1f2937; border-radius: 10px; padding: 14px; white-space: pre-wrap; font-family: Consolas, monospace; font-size: 13.5px; margin: 6px 0 16px; color: #e5e7eb; line-height: 1.6; }
+        .keywords { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+        .keyword { background: #1e1b4b; border: 1px solid #4338ca; color: #c7d2fe; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+        .table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13.5px; }
+        .table th { background: #0b0f19; text-align: left; padding: 10px; color: #9ca3af; border-bottom: 1px solid #1f2937; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; }
+        .table td { padding: 12px 10px; border-bottom: 1px solid #1f2937; color: #e5e7eb; vertical-align: top; }
+        .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; text-transform: capitalize; }
         .badge.normal { background: #1e3a8a; color: #bfdbfe; }
         .badge.action { background: #1e3a8a; color: #bfdbfe; }
         .badge.check { background: #78350f; color: #fde68a; }
         .badge.warning { background: #7f1d1d; color: #fecaca; }
-        .warnings { margin: 10px 0 0 18px; color: #fca5a5; }
+        .warnings { margin: 8px 0 0 18px; color: #fca5a5; }
         .warnings li { margin-bottom: 6px; }
-        @media (max-width: 700px) {
-            .navbar { flex-direction: column; gap: 10px; }
-            .table { font-size: 13px; }
-            .card { padding: 22px; }
+        .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+        .btn { display: inline-block; background: #2563eb; color: #fff; padding: 10px 16px; border-radius: 10px; border: none; text-decoration: none; font-weight: 700; font-size: 13px; cursor: pointer; }
+        .btn:hover { background: #1d4ed8; }
+        .btn.secondary { background: #1f2937; color: #e5e7eb; }
+        .btn.green { background: #16a34a; }
+        .btn.gray { background: #374151; }
+        .translate-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+        .translate-bar select { background: #0b0f19; color: #e5e7eb; border: 1px solid #374151; border-radius: 8px; padding: 8px 10px; font-size: 13px; }
+        .translated-box { background: #0b0f19; border: 1px dashed #4338ca; border-radius: 10px; padding: 14px; font-size: 13.5px; margin-top: 10px; color: #c7d2fe; white-space: pre-wrap; display: none; }
+        @media (max-width: 600px) {
+            .navbar { flex-direction: column; gap: 8px; padding: 12px 14px; }
+            .container { padding: 0 12px; }
+            .card { padding: 16px; }
+            .table { font-size: 12.5px; }
+            .btn { font-size: 12px; padding: 9px 14px; }
         }
     </style>
 </head>
 <body>
-
     <header class="navbar">
         <div class="brand"><a href="/">V2P</a></div>
         <nav>
-            <a href="/dashboard">{{ t('dashboard') }}</a>
             <a href="/voice-to-procedure">{{ t('speak') }}</a>
-            {% if session.get('user_role') == 'admin' %}
-                <a href="/admin">{{ t('admin_dashboard') }}</a>
-            {% endif %}
+            <a href="/translator">{{ t('friend_translator') }}</a>
+            <a href="/dashboard">{{ t('dashboard') }}</a>
+            <a href="/profile">{{ t('profile') }}</a>
             <a href="/logout">{{ t('logout') }}</a>
-            <select class="lang-select" onchange="location.href='/set-language/' + this.value">
-                {% for l in available_langs %}
-                    <option value="{{ l }}" {% if l == current_lang %}selected{% endif %}>{{ l|upper }}</option>
-                {% endfor %}
-            </select>
         </nav>
     </header>
 
@@ -106,20 +75,41 @@
             </p>
 
             <h3>{{ t('voice_transcript') }}</h3>
-            <pre class="pre">{{ procedure.original_text }}</pre>
+            <pre class="pre" id="transcriptText">{{ procedure.original_text }}</pre>
 
             <h3>{{ t('generated_procedure') }}</h3>
-            <pre class="pre">{{ procedure.generated_text }}</pre>
+            <pre class="pre" id="procedureText">{{ procedure.generated_text }}</pre>
+
+            <div class="actions">
+                <button class="btn green" type="button" onclick="speakProcedure()">🔊 {{ t('read_aloud') }}</button>
+                <button class="btn secondary" type="button" onclick="stopSpeaking()">⏹ {{ t('stop_reading') }}</button>
+                <button class="btn secondary" type="button" onclick="copyProcedure()">📋 {{ t('copy') }}</button>
+                <button class="btn secondary" type="button" onclick="downloadProcedure()">⬇️ {{ t('download_txt') }}</button>
+                <a class="btn" href="/voice-to-procedure">🎙️ {{ t('speak_again') }}</a>
+            </div>
+
+            <div class="translate-bar">
+                <label style="font-size:12.5px;color:#cbd5e1;">{{ t('translate_to') }}</label>
+                <select id="targetLang">
+                    <option value="en">English</option>
+                    <option value="hi">हिंदी</option>
+                    <option value="mr">मराठी</option>
+                    <option value="es">Español</option>
+                    <option value="fr">Français</option>
+                </select>
+                <button class="btn" type="button" onclick="translateProcedure()">🌐 {{ t('translate') }}</button>
+                <button class="btn gray" type="button" onclick="clearTranslation()">✖</button>
+            </div>
+            <div class="translated-box" id="translatedBox"></div>
+
+            <h3>{{ t('keywords') }}</h3>
+            <div class="keywords">
+                {% for k in keywords %}<span class="keyword">{{ k }}</span>{% endfor %}
+            </div>
 
             <h3>{{ t('steps') }}</h3>
             <table class="table">
-                <thead>
-                    <tr>
-                        <th>#</th>
-                        <th>Type</th>
-                        <th>Description</th>
-                    </tr>
-                </thead>
+                <thead><tr><th>#</th><th>Type</th><th>Description</th></tr></thead>
                 <tbody>
                     {% for s in steps %}
                     <tr>
@@ -134,9 +124,7 @@
             <h3>{{ t('warnings') }}</h3>
             {% if warnings %}
                 <ul class="warnings">
-                    {% for w in warnings %}
-                        <li>{{ w.warning_text }}</li>
-                    {% endfor %}
+                    {% for w in warnings %}<li>{{ w.warning_text }}</li>{% endfor %}
                 </ul>
             {% else %}
                 <p class="meta">{{ t('no_warnings') }}</p>
@@ -144,5 +132,85 @@
         </section>
     </main>
 
+    <script>
+        const procedureTitle = {{ procedure.title|tojson }};
+        const targetLang = document.getElementById("targetLang");
+        const translatedBox = document.getElementById("translatedBox");
+
+        function speakProcedure() {
+            if (!("speechSynthesis" in window)) { alert("TTS not supported"); return; }
+            window.speechSynthesis.cancel();
+            const text = procedureTitle + ". " + document.getElementById("procedureText").innerText;
+            const utter = new SpeechSynthesisUtterance(text);
+            const lang = "{{ current_lang }}";
+            utter.lang = (lang === "hi") ? "hi-IN"
+                        : (lang === "mr") ? "mr-IN"
+                        : (lang === "es") ? "es-ES"
+                        : (lang === "fr") ? "fr-FR"
+                        : "en-US";
+            window.speechSynthesis.speak(utter);
+        }
+
+        function stopSpeaking() {
+            if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+        }
+
+        function copyProcedure() {
+            const text = document.getElementById("procedureText").innerText;
+            navigator.clipboard.writeText(text).then(() => alert("{{ t('copied') }}"));
+        }
+
+        function downloadProcedure() {
+            const title = procedureTitle || "procedure";
+            const transcript = document.getElementById("transcriptText").innerText;
+            const procedure = document.getElementById("procedureText").innerText;
+
+            const content =
+                "Voice to Procedure\n" +
+                "==================\n\n" +
+                "Title: " + title + "\n\n" +
+                "Voice Transcript:\n" + transcript + "\n\n" +
+                "Generated Procedure:\n" + procedure + "\n";
+
+            const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = title.replace(/[^\w\-]+/g, "_") + ".txt";
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        async function translateProcedure() {
+            const text = document.getElementById("procedureText").innerText;
+            if (!text) return;
+
+            translatedBox.style.display = "block";
+            translatedBox.textContent = "Translating...";
+
+            try {
+                const res = await fetch("/translate-ajax", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ text: text, target: targetLang.value })
+                });
+                const data = await res.json();
+                if (data.translated) {
+                    translatedBox.textContent = data.translated;
+                } else {
+                    translatedBox.textContent = "Translation failed: " + (data.error || "unknown");
+                }
+            } catch (e) {
+                translatedBox.textContent = "Translation failed: " + e.message;
+            }
+        }
+
+        function clearTranslation() {
+            translatedBox.style.display = "none";
+            translatedBox.textContent = "";
+        }
+    </script>
 </body>
 </html>

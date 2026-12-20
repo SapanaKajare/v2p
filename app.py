@@ -15,7 +15,6 @@ from config import Config
 app = Flask(__name__)
 app.config.from_object(Config)
 
-# Persistent login (30 days)
 app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(days=30)
 app.config["SESSION_COOKIE_PERMANENT"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
@@ -75,6 +74,19 @@ TRANSLATIONS = {
         "total_users": "Total Users", "total_procedures": "Total Procedures",
         "all_users": "All Users", "all_procedures": "All Procedures",
         "role": "Role", "language": "Language", "access_denied": "Access denied.",
+        "profile": "Profile", "download_txt": "Download TXT", "copy": "Copy",
+        "copied": "Copied!", "speak_again": "Speak Again",
+        "read_aloud": "Read Aloud", "stop_reading": "Stop",
+        "theme": "Theme", "search": "Search",
+        "upload_audio": "Upload Audio File", "manual_create": "Manual Create",
+        "translate_procedure": "Translate Procedure",
+        "friend_translator": "Friend Translator",
+        "speak_message": "Speak your message",
+        "translate_to": "Translate to",
+        "translate": "Translate",
+        "translated": "Translated",
+        "all_steps": "All Steps", "all_warnings": "All Warnings",
+        "user_procedures": "User Procedures",
     },
     "hi": {
         "app_name": "वॉइस टू प्रोसीजर", "login": "लॉगिन", "register": "रजिस्टर",
@@ -103,6 +115,19 @@ TRANSLATIONS = {
         "total_users": "कुल उपयोगकर्ता", "total_procedures": "कुल प्रोसीजर",
         "all_users": "सभी उपयोगकर्ता", "all_procedures": "सभी प्रोसीजर",
         "role": "भूमिका", "language": "भाषा", "access_denied": "पहुंच अस्वीकृत।",
+        "profile": "प्रोफ़ाइल", "download_txt": "TXT डाउनलोड करें", "copy": "कॉपी करें",
+        "copied": "कॉपी हो गया!", "speak_again": "फिर बोलें",
+        "read_aloud": "पढ़कर सुनाएं", "stop_reading": "रोकें",
+        "theme": "थीम", "search": "खोजें",
+        "upload_audio": "ऑडियो अपलोड करें", "manual_create": "मैनुअल बनाएं",
+        "translate_procedure": "प्रोसीजर अनुवाद करें",
+        "friend_translator": "फ्रेंड ट्रांसलेटर",
+        "speak_message": "अपना संदेश बोलें",
+        "translate_to": "अनुवाद करें",
+        "translate": "अनुवाद",
+        "translated": "अनुवादित",
+        "all_steps": "सभी स्टेप्स", "all_warnings": "सभी चेतावनी",
+        "user_procedures": "उपयोगकर्ता प्रोसीजर",
     },
     "mr": {
         "app_name": "व्हॉइस टू प्रोसिजर", "login": "लॉगिन", "register": "नोंदणी",
@@ -133,6 +158,19 @@ TRANSLATIONS = {
         "total_procedures": "एकूण प्रोसिजर", "all_users": "सर्व वापरकर्ते",
         "all_procedures": "सर्व प्रोसिजर", "role": "भूमिका", "language": "भाषा",
         "access_denied": "प्रवेश नाकारला.",
+        "profile": "प्रोफाइल", "download_txt": "TXT डाउनलोड करा", "copy": "कॉपी करा",
+        "copied": "कॉपी झाले!", "speak_again": "पुन्हा बोला",
+        "read_aloud": "मोठ्याने वाचा", "stop_reading": "थांबा",
+        "theme": "थीम", "search": "शोधा",
+        "upload_audio": "ऑडिओ अपलोड करा", "manual_create": "मॅन्युअल तयार करा",
+        "translate_procedure": "प्रोसिजर भाषांतर",
+        "friend_translator": "फ्रेंड ट्रान्सलेटर",
+        "speak_message": "तुमचा संदेश बोला",
+        "translate_to": "भाषांतर करा",
+        "translate": "भाषांतर",
+        "translated": "भाषांतरित",
+        "all_steps": "सर्व स्टेप्स", "all_warnings": "सर्व इशारे",
+        "user_procedures": "वापरकर्ता प्रोसिजर",
     },
     "es": {
         "app_name": "Voz a Procedimiento", "login": "Iniciar sesión",
@@ -166,6 +204,19 @@ TRANSLATIONS = {
         "total_procedures": "Total de Procedimientos", "all_users": "Todos los Usuarios",
         "all_procedures": "Todos los Procedimientos", "role": "Rol", "language": "Idioma",
         "access_denied": "Acceso denegado.",
+        "profile": "Perfil", "download_txt": "Descargar TXT", "copy": "Copiar",
+        "copied": "¡Copiado!", "speak_again": "Hablar de nuevo",
+        "read_aloud": "Leer en voz alta", "stop_reading": "Detener",
+        "theme": "Tema", "search": "Buscar",
+        "upload_audio": "Subir Audio", "manual_create": "Crear Manual",
+        "translate_procedure": "Traducir Procedimiento",
+        "friend_translator": "Traductor de Amigos",
+        "speak_message": "Habla tu mensaje",
+        "translate_to": "Traducir a",
+        "translate": "Traducir",
+        "translated": "Traducido",
+        "all_steps": "Todos los Pasos", "all_warnings": "Todas las Advertencias",
+        "user_procedures": "Procedimientos del Usuario",
     },
     "fr": {
         "app_name": "Voix en Procédure", "login": "Connexion", "register": "S'inscrire",
@@ -197,6 +248,19 @@ TRANSLATIONS = {
         "total_procedures": "Total Procédures", "all_users": "Tous les Utilisateurs",
         "all_procedures": "Toutes les Procédures", "role": "Rôle", "language": "Langue",
         "access_denied": "Accès refusé.",
+        "profile": "Profil", "download_txt": "Télécharger TXT", "copy": "Copier",
+        "copied": "Copié!", "speak_again": "Parler à nouveau",
+        "read_aloud": "Lire à haute voix", "stop_reading": "Arrêter",
+        "theme": "Thème", "search": "Rechercher",
+        "upload_audio": "Télécharger Audio", "manual_create": "Créer Manuel",
+        "translate_procedure": "Traduire la Procédure",
+        "friend_translator": "Traducteur d'Ami",
+        "speak_message": "Parlez votre message",
+        "translate_to": "Traduire en",
+        "translate": "Traduire",
+        "translated": "Traduit",
+        "all_steps": "Toutes les Étapes", "all_warnings": "Tous les Avertissements",
+        "user_procedures": "Procédures de l'Utilisateur",
     },
 }
 
@@ -215,7 +279,7 @@ def inject_t():
     return {"t": t, "current_lang": get_lang(), "available_langs": ["en", "hi", "mr", "es", "fr"]}
 
 
-# ---------------- AI / NLP (SMART SPLITTER) ----------------
+# ---------------- NLP ENGINE ----------------
 
 WARNING_KEYWORDS = [
     "warning", "caution", "careful", "danger", "risk",
@@ -541,6 +605,30 @@ def transcribe_audio_file(path, lang="en"):
     )
 
 
+# ---------------- TRANSLATE HELPER (uses free Google Translate endpoint) ----------------
+def translate_text(text, target_lang="en", source_lang="auto"):
+    if not text:
+        return ""
+    try:
+        from urllib.parse import quote
+        from urllib.request import urlopen
+        import json
+
+        url = (
+            "https://translate.googleapis.com/translate_a/single"
+            "?client=gtx&sl=" + source_lang +
+            "&tl=" + target_lang +
+            "&dt=t&q=" + quote(text)
+        )
+        with urlopen(url, timeout=10) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+        translated = "".join(part[0] for part in data[0] if part and part[0])
+        return translated
+    except Exception as e:
+        print("Translate failed:", e)
+        return text  # fallback to original
+
+
 # ---------------- AJAX TRANSCRIBE ROUTE ----------------
 
 @app.route("/transcribe", methods=["POST"])
@@ -583,6 +671,26 @@ def transcribe_route():
 
     except Exception as e:
         print("Transcribe error:", e)
+        return jsonify({"error": str(e)}), 500
+
+
+# ---------------- AJAX TRANSLATE ROUTE ----------------
+
+@app.route("/translate-ajax", methods=["POST"])
+@login_required
+def translate_ajax():
+    try:
+        data = request.get_json(silent=True) or {}
+        text = (data.get("text") or "").strip()
+        target = (data.get("target") or "en").strip()
+
+        if not text:
+            return jsonify({"error": "No text"}), 400
+
+        translated = translate_text(text, target_lang=target)
+        return jsonify({"translated": translated})
+    except Exception as e:
+        print("Translate AJAX error:", e)
         return jsonify({"error": str(e)}), 500
 
 
@@ -750,6 +858,37 @@ def dashboard():
     )
 
 
+@app.route("/profile")
+@login_required
+def profile():
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+
+    cursor.execute(
+        "SELECT user_id, name, email, role, language, created_at "
+        "FROM users WHERE user_id = %s",
+        (session["user_id"],)
+    )
+    user = cursor.fetchone()
+
+    if not user:
+        cursor.close()
+        conn.close()
+        flash("User not found.", "error")
+        return redirect(url_for("dashboard"))
+
+    cursor.execute(
+        "SELECT COUNT(*) AS total FROM procedures WHERE user_id = %s",
+        (session["user_id"],)
+    )
+    total = cursor.fetchone()["total"]
+
+    cursor.close()
+    conn.close()
+
+    return render_template("profile.html", user=user, total=total)
+
+
 @app.route("/admin")
 @admin_required
 def admin_dashboard():
@@ -768,9 +907,15 @@ def admin_dashboard():
     cursor.execute(
         "SELECT p.procedure_id, p.title, p.category, p.created_at, u.name AS user_name "
         "FROM procedures p JOIN users u ON p.user_id = u.user_id "
-        "ORDER BY p.created_at DESC LIMIT 20"
+        "ORDER BY p.created_at DESC LIMIT 50"
     )
     procedures = cursor.fetchall()
+
+    cursor.execute("SELECT COUNT(*) AS total FROM procedure_steps")
+    total_steps = cursor.fetchone()["total"]
+
+    cursor.execute("SELECT COUNT(*) AS total FROM procedure_warnings")
+    total_warnings = cursor.fetchone()["total"]
 
     cursor.close()
     conn.close()
@@ -780,8 +925,18 @@ def admin_dashboard():
         users=users,
         procedures=procedures,
         total_users=total_users,
-        total_procedures=total_procedures
+        total_procedures=total_procedures,
+        total_steps=total_steps,
+        total_warnings=total_warnings
     )
+
+
+# ---------------- FRIEND TRANSLATOR PAGE ----------------
+
+@app.route("/translator")
+@login_required
+def translator():
+    return render_template("translator.html")
 
 
 # ---------------- VOICE → DETAILS → GENERATE ----------------

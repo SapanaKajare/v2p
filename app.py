@@ -542,7 +542,7 @@ def admin_required(fn):
     return wrapper
 
 
-# ---------------- BACKEND TRANSCRIBE (MULTI-LANGUAGE AUTO-DETECT) ----------------
+# ---------------- BACKEND TRANSCRIBE (FASTER + UNLIMITED) ----------------
 def transcribe_audio_file(path, lang="en"):
     import speech_recognition as sr
     from pydub import AudioSegment
@@ -551,16 +551,13 @@ def transcribe_audio_file(path, lang="en"):
     try:
         sound = AudioSegment.from_file(path)
 
-        start_trim = detect_leading_silence(sound, silence_threshold=-45.0, chunk_size=10)
-        end_trim = detect_leading_silence(sound.reverse(), silence_threshold=-45.0, chunk_size=10)
+        # Faster: trim start only (not full reverse scan)
+        start_trim = detect_leading_silence(sound, silence_threshold=-45.0, chunk_size=25)
         duration = len(sound)
-        trimmed = sound[start_trim:duration - end_trim] if duration - end_trim > start_trim else sound
+        trimmed = sound[start_trim:] if duration - start_trim > 1000 else sound
 
+        # Filter fan rumble + hiss, boost voice
         filtered = trimmed.high_pass_filter(350).low_pass_filter(3000)
-
-        if filtered.dBFS < -45:
-            raise Exception("Too quiet or mostly background noise. Move closer to mic and speak louder.")
-
         filtered = filtered.apply_gain(+8)
 
         cleaned = path.replace(".wav", "_clean.wav")
@@ -571,9 +568,9 @@ def transcribe_audio_file(path, lang="en"):
         print("Audio clean failed:", e)
 
     recognizer = sr.Recognizer()
-    recognizer.energy_threshold = 500
+    recognizer.energy_threshold = 300
     recognizer.dynamic_energy_threshold = True
-    recognizer.pause_threshold = 0.5
+    recognizer.pause_threshold = 0.8
 
     with sr.AudioFile(path) as source:
         audio = recognizer.record(source)
@@ -620,7 +617,7 @@ def transcribe_audio_file(path, lang="en"):
     )
 
 
-# ---------------- TRANSLATE HELPER (FIXED WITH REQUESTS + UA) ----------------
+# ---------------- TRANSLATE HELPER ----------------
 def translate_text(text, target_lang="en", source_lang="auto"):
     if not text:
         return ""
@@ -670,8 +667,8 @@ def transcribe_route():
         raw_path = os.path.join(upload_dir, f"voice_{uuid.uuid4().hex}.webm")
         audio_file.save(raw_path)
 
-        if os.path.getsize(raw_path) < 6000:
-            return jsonify({"error": "Recording too short. Speak at least 3 seconds."}), 400
+        if os.path.getsize(raw_path) < 3000:
+            return jsonify({"error": "Recording too short. Speak at least 1 second."}), 400
 
         wav_path = raw_path.replace(".webm", ".wav")
 

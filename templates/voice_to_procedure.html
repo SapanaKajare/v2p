@@ -6,56 +6,115 @@
     <title>{{ t('speak') }} - {{ t('app_name') }}</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
+
         html, body {
-            height: 100%; overflow: hidden;
+            height: 100%;
+            overflow: hidden;
             background: radial-gradient(circle at 50% 35%, #0f1b3d 0%, #05070d 55%, #000 100%);
-            color: #e5e7eb; font-family: "Segoe UI", Arial, sans-serif;
+            color: #e5e7eb;
+            font-family: "Segoe UI", Arial, sans-serif;
         }
+
         .app {
-            height: 100vh; height: 100dvh;
-            display: flex; flex-direction: column;
-            align-items: center; justify-content: space-between;
-            padding: 8px 14px calc(14px + env(safe-area-inset-bottom));
-            overflow: hidden; gap: 6px;
+            height: 100vh;
+            height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 14px calc(12px + env(safe-area-inset-bottom));
+            overflow: hidden;
+            gap: 6px;
         }
+
+        /* Top bar — brand + nav + language */
         .topbar {
-            width: 100%; max-width: 760px;
-            display: flex; justify-content: space-between; align-items: center;
-            padding: 4px; flex-shrink: 0;
+            width: 100%;
+            max-width: 760px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
         }
         .brand { color: #fff; font-size: 20px; font-weight: 800; letter-spacing: 1px; }
-        .topbar-right { display: flex; align-items: center; gap: 10px; }
-        .topbar-right a { color: #9ca3af; text-decoration: none; font-size: 13px; }
+        .topbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .topbar-right a { color: #9ca3af; text-decoration: none; font-size: 12.5px; }
+        .topbar-right a:hover { color: #60a5fa; }
+
         .lang-select {
-            background: #0b0f19; color: #e5e7eb; border: 1px solid #374151;
-            border-radius: 8px; padding: 5px 8px; font-size: 12px;
+            background: #0b0f19;
+            color: #e5e7eb;
+            border: 1px solid #374151;
+            border-radius: 8px;
+            padding: 5px 8px;
+            font-size: 12px;
         }
 
-        .tabs { display: flex; gap: 6px; margin-top: 2px; flex-shrink: 0; }
-        .tab {
-            background: #111827; border: 1px solid #1f2937; color: #cbd5e1;
-            padding: 6px 12px; border-radius: 8px; cursor: pointer;
-            font-size: 12.5px; font-weight: 600;
+        /* Tabs row — 3 equal compact tabs */
+        .tabs {
+            display: flex;
+            width: 100%;
+            max-width: 700px;
+            gap: 6px;
+            flex-shrink: 0;
         }
-        .tab.active { background: #2563eb; border-color: #2563eb; color: #fff; }
+        .tab {
+            flex: 1;
+            background: #111827;
+            border: 1px solid #1f2937;
+            color: #cbd5e1;
+            padding: 8px 6px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 700;
+            text-align: center;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .tab.active {
+            background: #2563eb;
+            border-color: #2563eb;
+            color: #fff;
+        }
 
         .assistant {
-            flex: 1; display: flex; flex-direction: column;
-            align-items: center; justify-content: center;
-            width: 100%; max-width: 700px; overflow: hidden; min-height: 0;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            max-width: 700px;
+            overflow: hidden;
+            min-height: 0;
         }
+
         .orb {
-            position: relative; width: 190px; height: 190px; border-radius: 50%;
+            position: relative;
+            width: 190px;
+            height: 190px;
+            border-radius: 50%;
             background: radial-gradient(circle at 30% 30%, #3b82f6, #1d4ed8 45%, #0b0f19 85%);
-            display: flex; align-items: center; justify-content: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
             cursor: pointer;
-            box-shadow: 0 0 40px rgba(59,130,246,0.45), 0 0 100px rgba(59,130,246,0.25),
-                        inset 0 0 50px rgba(255,255,255,0.08);
-            transition: transform 0.2s ease; user-select: none; flex-shrink: 0;
+            box-shadow:
+                0 0 40px rgba(59,130,246,0.45),
+                0 0 100px rgba(59,130,246,0.25),
+                inset 0 0 50px rgba(255,255,255,0.08);
+            transition: transform 0.2s ease;
+            user-select: none;
+            flex-shrink: 0;
         }
         .orb.recording {
             background: radial-gradient(circle at 30% 30%, #ef4444, #b91c1c 45%, #0b0f19 85%);
-            box-shadow: 0 0 60px rgba(239,68,68,0.6), 0 0 140px rgba(239,68,68,0.4);
+            box-shadow:
+                0 0 60px rgba(239,68,68,0.6),
+                0 0 140px rgba(239,68,68,0.4);
             animation: orbPulse 1.4s infinite;
         }
         @keyframes orbPulse {
@@ -64,30 +123,51 @@
             100% { box-shadow: 0 0 0 0 rgba(239,68,68,0), 0 0 60px rgba(239,68,68,0.6); }
         }
         .orb .mic-icon { font-size: 68px; }
+
         .ring {
-            position: absolute; inset: -16px; border-radius: 50%;
+            position: absolute;
+            inset: -16px;
+            border-radius: 50%;
             border: 2px solid rgba(59,130,246,0.35);
-            animation: ringRotate 9s linear infinite; pointer-events: none;
+            animation: ringRotate 9s linear infinite;
+            pointer-events: none;
         }
         .ring.two {
-            inset: -32px; border-color: rgba(59,130,246,0.15);
-            animation-duration: 15s; animation-direction: reverse;
+            inset: -32px;
+            border-color: rgba(59,130,246,0.15);
+            animation-duration: 15s;
+            animation-direction: reverse;
         }
-        @keyframes ringRotate { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        @keyframes ringRotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
 
         .status {
-            margin-top: 12px; font-size: 15px; font-weight: 600;
-            color: #93c5fd; text-align: center; min-height: 18px;
+            margin-top: 12px;
+            font-size: 15px;
+            font-weight: 600;
+            color: #93c5fd;
+            text-align: center;
+            min-height: 18px;
         }
         .status.recording { color: #fca5a5; }
+
         .waveform {
-            display: flex; gap: 5px; align-items: flex-end;
-            height: 24px; margin-top: 6px; opacity: 0.15; transition: opacity 0.3s;
+            display: flex;
+            gap: 5px;
+            align-items: flex-end;
+            height: 24px;
+            margin-top: 6px;
+            opacity: 0.15;
+            transition: opacity 0.3s;
         }
         .waveform.active { opacity: 1; }
         .waveform span {
-            width: 5px; border-radius: 3px;
-            background: linear-gradient(180deg, #60a5fa, #1d4ed8); height: 8px;
+            width: 5px;
+            border-radius: 3px;
+            background: linear-gradient(180deg, #60a5fa, #1d4ed8);
+            height: 8px;
         }
         .waveform.active span { animation: wave 1s infinite ease-in-out; }
         .waveform span:nth-child(1) { animation-delay: 0s; }
@@ -102,29 +182,59 @@
         @keyframes wave { 0%, 100% { height: 8px; } 50% { height: 22px; } }
 
         .bottom-panel {
-            width: 100%; max-width: 700px; flex-shrink: 0;
-            display: flex; flex-direction: column; gap: 6px;
+            width: 100%;
+            max-width: 700px;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
         }
         .bottom-panel form { display: flex; flex-direction: column; gap: 6px; }
 
         .transcript-box {
-            width: 100%; background: #0b0f19; border: 1px solid #374151;
-            border-radius: 10px; padding: 8px 10px; font-size: 13px;
-            color: #e5e7eb; resize: none; height: 50px; outline: none; font-family: inherit;
+            width: 100%;
+            background: #0b0f19;
+            border: 1px solid #374151;
+            border-radius: 10px;
+            padding: 8px 10px;
+            font-size: 13px;
+            color: #e5e7eb;
+            resize: none;
+            height: 50px;
+            outline: none;
+            font-family: inherit;
         }
+
         .error-box {
-            background: #450a0a; border: 1px solid #b91c1c; color: #fecaca;
-            padding: 6px 10px; border-radius: 8px; font-size: 12px; display: none;
+            background: #450a0a;
+            border: 1px solid #b91c1c;
+            color: #fecaca;
+            padding: 6px 10px;
+            border-radius: 8px;
+            font-size: 12px;
+            display: none;
         }
-        .row-actions { display: flex; gap: 8px; width: 100%; }
+
+        .row-actions {
+            display: flex;
+            gap: 8px;
+            width: 100%;
+        }
         .btn {
-            flex: 1; background: linear-gradient(135deg, #2563eb, #1d4ed8);
-            color: #fff; padding: 11px 14px; border: none; border-radius: 10px;
-            font-size: 13.5px; font-weight: 700; cursor: pointer;
+            flex: 1;
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            color: #fff;
+            padding: 11px 14px;
+            border: none;
+            border-radius: 10px;
+            font-size: 13.5px;
+            font-weight: 700;
+            cursor: pointer;
             box-shadow: 0 6px 18px rgba(37,99,235,0.35);
-            text-align: center; text-decoration: none;
+            text-align: center;
+            text-decoration: none;
         }
-        .btn.secondary { background: #1f2937; box-shadow: none; flex: 0.6; }
+
         audio { display: none; }
         input[type="file"] { display: none; }
 
@@ -136,10 +246,16 @@
         .voice-panel.hidden { display: none; }
 
         .upload-label {
-            display: block; width: 100%; text-align: center;
-            background: #1f2937; border: 1px dashed #4b5563;
-            padding: 12px; border-radius: 10px; cursor: pointer;
-            color: #cbd5e1; font-size: 13px;
+            display: block;
+            width: 100%;
+            text-align: center;
+            background: #1f2937;
+            border: 1px dashed #4b5563;
+            padding: 12px;
+            border-radius: 10px;
+            cursor: pointer;
+            color: #cbd5e1;
+            font-size: 13px;
         }
 
         @media (max-width: 600px) {
@@ -151,7 +267,10 @@
             .status { font-size: 13px; margin-top: 8px; }
             .transcript-box { height: 44px; font-size: 12.5px; }
             .btn { padding: 10px; font-size: 13px; }
+            .tab { font-size: 11.5px; padding: 7px 4px; }
+            .topbar-right a { font-size: 12px; }
         }
+
         @media (max-height: 680px) {
             .orb { width: 130px; height: 130px; }
             .orb .mic-icon { font-size: 44px; }
@@ -219,7 +338,6 @@
 
                 <div class="row-actions">
                     <button class="btn" type="submit">Continue →</button>
-                    <a class="btn secondary" href="/dashboard">{{ t('back_dashboard') }}</a>
                 </div>
             </form>
         </div>
@@ -261,7 +379,12 @@
                 if (!isRecording) {
                     try {
                         const stream = await navigator.mediaDevices.getUserMedia({
-                            audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 }
+                            audio: {
+                                echoCancellation: true,
+                                noiseSuppression: true,
+                                autoGainControl: true,
+                                channelCount: 1
+                            }
                         });
 
                         recordedChunks = [];
@@ -273,12 +396,13 @@
 
                         mediaRecorder.onstop = () => {
                             const duration = (Date.now() - recordStartTime) / 1000;
-                            if (duration < 2.5) {
+                            if (duration < 1.0) {
                                 errorBox.style.display = "block";
-                                errorBox.textContent = "Recording too short. Speak for at least 3 seconds.";
+                                errorBox.textContent = "Recording too short. Speak for at least 1 second.";
                                 assistantStatus.textContent = "Recording too short";
                                 return;
                             }
+
                             const blob = new Blob(recordedChunks, { type: "audio/webm" });
                             audioPlayback.src = URL.createObjectURL(blob);
 

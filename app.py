@@ -463,7 +463,7 @@ def admin_required(fn):
     return wrapper
 
 
-# ---------------- BACKEND TRANSCRIBE (MOBILE-OPTIMIZED) ----------------
+# ---------------- BACKEND TRANSCRIBE (MULTI-LANGUAGE AUTO-DETECT) ----------------
 def transcribe_audio_file(path, lang="en"):
     import speech_recognition as sr
     from pydub import AudioSegment
@@ -499,21 +499,46 @@ def transcribe_audio_file(path, lang="en"):
     with sr.AudioFile(path) as source:
         audio = recognizer.record(source)
 
-    lang_map = {
+    selected_map = {
         "en": "en-US",
         "hi": "hi-IN",
         "mr": "mr-IN",
         "es": "es-ES",
         "fr": "fr-FR"
     }
-    language = lang_map.get(lang, "en-US")
+    selected = selected_map.get(lang, "en-US")
 
-    try:
-        return recognizer.recognize_google(audio, language=language)
-    except sr.UnknownValueError:
-        raise Exception("Speech unclear or too much background noise. Use headset mic or move closer.")
-    except sr.RequestError as e:
-        raise Exception(f"Google Speech API unreachable: {e}")
+    langs_to_try = [selected, "en-US", "hi-IN", "mr-IN", "es-ES", "fr-FR"]
+    seen = set()
+    ordered = []
+    for l in langs_to_try:
+        if l not in seen:
+            seen.add(l)
+            ordered.append(l)
+
+    best_text = ""
+    last_error = None
+
+    for language in ordered:
+        try:
+            text = recognizer.recognize_google(audio, language=language)
+            if text and len(text.strip()) > len(best_text.strip()):
+                best_text = text
+            if best_text and len(best_text.strip()) >= 4:
+                break
+        except sr.UnknownValueError:
+            last_error = "Audio was unclear"
+            continue
+        except sr.RequestError as e:
+            last_error = f"Google Speech API unreachable: {e}"
+            continue
+
+    if best_text:
+        return best_text
+
+    raise Exception(
+        last_error or "Speech unclear or too much background noise. Move closer to mic and speak clearly."
+    )
 
 
 # ---------------- AJAX TRANSCRIBE ROUTE ----------------

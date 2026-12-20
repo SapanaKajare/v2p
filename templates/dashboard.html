@@ -13,52 +13,72 @@
         }
         .navbar {
             display: flex; justify-content: space-between; align-items: center;
-            background: #05070d; padding: 16px 32px; border-bottom: 1px solid #1f2937;
+            background: #05070d; padding: 12px 18px; border-bottom: 1px solid #1f2937;
+            flex-wrap: wrap; gap: 10px;
         }
-        .navbar .brand a { color: #fff; font-size: 22px; font-weight: 800; text-decoration: none; }
-        .navbar nav { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-        .navbar nav a { color: #9ca3af; text-decoration: none; font-size: 15px; }
+        .navbar .brand a { color: #fff; font-size: 20px; font-weight: 800; text-decoration: none; }
+        .navbar nav { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .navbar nav a { color: #9ca3af; text-decoration: none; font-size: 14px; }
         .navbar nav a:hover { color: #60a5fa; }
         .lang-select {
             background: #0b0f19; color: #e5e7eb; border: 1px solid #374151;
-            border-radius: 8px; padding: 6px 10px; font-size: 13px;
+            border-radius: 8px; padding: 5px 8px; font-size: 12px;
         }
-        .container { flex: 1; max-width: 1100px; width: 100%; margin: 40px auto; padding: 0 20px; }
+        .container { flex: 1; max-width: 1100px; width: 100%; margin: 18px auto; padding: 0 12px; }
         .welcome {
             background: linear-gradient(135deg, #111827 0%, #0f172a 100%);
-            border: 1px solid #1f2937; border-radius: 16px;
-            padding: 28px 32px; margin-bottom: 24px;
+            border: 1px solid #1f2937; border-radius: 14px;
+            padding: 18px 20px; margin-bottom: 14px;
         }
-        .welcome h1 { font-size: 26px; color: #f9fafb; margin-bottom: 6px; }
-        .welcome p { color: #9ca3af; font-size: 15px; }
-        .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-bottom: 24px; }
-        .stat { background: #111827; border: 1px solid #1f2937; border-radius: 14px; padding: 22px; }
-        .stat .label { color: #9ca3af; font-size: 13px; text-transform: uppercase; letter-spacing: 1px; }
-        .stat .value { font-size: 32px; font-weight: 800; color: #f9fafb; margin-top: 6px; }
-        .card { background: #111827; padding: 30px; border-radius: 16px; border: 1px solid #1f2937; }
-        .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; flex-wrap: wrap; gap: 12px; }
-        .card h2 { color: #f9fafb; font-size: 22px; }
+        .welcome h1 { font-size: 20px; color: #f9fafb; margin-bottom: 4px; }
+        .welcome p { color: #9ca3af; font-size: 13px; }
+        .stats {
+            display: grid; grid-template-columns: repeat(3, 1fr);
+            gap: 10px; margin-bottom: 14px;
+        }
+        .stat {
+            background: #111827; border: 1px solid #1f2937;
+            border-radius: 12px; padding: 14px 12px;
+        }
+        .stat .label { color: #9ca3af; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; }
+        .stat .value { font-size: 24px; font-weight: 800; color: #f9fafb; margin-top: 4px; }
+        .card {
+            background: #111827; padding: 18px; border-radius: 14px;
+            border: 1px solid #1f2937;
+        }
+        .card-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 14px; flex-wrap: wrap; gap: 10px;
+        }
+        .card h2 { color: #f9fafb; font-size: 18px; }
         .btn {
             display: inline-block; background: #2563eb; color: #fff;
-            padding: 12px 22px; border-radius: 10px; text-decoration: none;
-            font-weight: 700; font-size: 15px;
+            padding: 10px 16px; border-radius: 10px; text-decoration: none;
+            font-weight: 700; font-size: 14px;
         }
         .btn:hover { background: #1d4ed8; }
-        .table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 12px; }
-        .table th {
-            background: #0b0f19; text-align: left; padding: 12px;
-            color: #9ca3af; border-bottom: 1px solid #1f2937;
-            font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px;
+
+        /* Mobile card list instead of wide table */
+        .proc-list { display: flex; flex-direction: column; gap: 10px; }
+        .proc-item {
+            background: #0b0f19; border: 1px solid #1f2937;
+            border-radius: 10px; padding: 12px 14px;
+            display: flex; justify-content: space-between; align-items: center;
+            gap: 10px;
         }
-        .table td { padding: 14px 12px; border-bottom: 1px solid #1f2937; color: #e5e7eb; }
-        .table tr:hover td { background: #1f2937; }
-        .link { color: #60a5fa; text-decoration: none; font-weight: 600; }
+        .proc-item .info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+        .proc-title { color: #f9fafb; font-weight: 700; font-size: 14px; word-break: break-word; }
+        .proc-meta { color: #9ca3af; font-size: 12px; }
+        .proc-actions { display: flex; gap: 8px; flex-shrink: 0; }
+        .link { color: #60a5fa; text-decoration: none; font-weight: 600; font-size: 13px; }
         .link:hover { text-decoration: underline; }
-        .muted { margin-top: 12px; font-size: 14px; color: #9ca3af; }
-        @media (max-width: 800px) {
+
+        .muted { margin-top: 12px; font-size: 13px; color: #9ca3af; }
+
+        @media (max-width: 600px) {
             .stats { grid-template-columns: 1fr; }
-            .navbar { flex-direction: column; gap: 10px; }
-            .table { font-size: 13px; }
+            .navbar { flex-direction: column; gap: 8px; }
+            .card { padding: 14px; }
         }
     </style>
 </head>
@@ -109,28 +129,21 @@
             </div>
 
             {% if procedures %}
-                <table class="table">
-                    <thead>
-                        <tr>
-                            <th>#</th>
-                            <th>{{ t('title_col') }}</th>
-                            <th>{{ t('category_col') }}</th>
-                            <th>{{ t('created') }}</th>
-                            <th>{{ t('action') }}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for p in procedures %}
-                        <tr>
-                            <td>{{ p.procedure_id }}</td>
-                            <td>{{ p.title }}</td>
-                            <td>{{ p.category or "-" }}</td>
-                            <td>{{ p.created_at }}</td>
-                            <td><a class="link" href="/procedure/{{ p.procedure_id }}">{{ t('view') }}</a></td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
+                <div class="proc-list">
+                    {% for p in procedures %}
+                    <div class="proc-item">
+                        <div class="info">
+                            <div class="proc-title">{{ p.title }}</div>
+                            <div class="proc-meta">
+                                {{ t('category_col') }}: {{ p.category or "-" }} · {{ p.created_at }}
+                            </div>
+                        </div>
+                        <div class="proc-actions">
+                            <a class="link" href="/procedure/{{ p.procedure_id }}">{{ t('view') }}</a>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
             {% else %}
                 <p class="muted">{{ t('no_procedures') }}</p>
             {% endif %}

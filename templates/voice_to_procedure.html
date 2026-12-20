@@ -2,86 +2,145 @@
 <html lang="{{ current_lang }}">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>{{ t('speak') }} - {{ t('app_name') }}</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
-        body {
+
+        html, body {
+            height: 100%;
+            overflow: hidden;
+            background: radial-gradient(circle at 50% 35%, #0f1b3d 0%, #05070d 55%, #000 100%);
+            color: #e5e7eb;
             font-family: "Segoe UI", Arial, sans-serif;
-            background: radial-gradient(circle at top, #111827 0%, #05070d 60%, #000 100%);
-            color: #e5e7eb; min-height: 100vh;
-            display: flex; flex-direction: column; overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
         }
-        .navbar {
-            display: flex; justify-content: space-between; align-items: center;
-            background: rgba(5,7,13,0.85); backdrop-filter: blur(10px);
-            padding: 14px 28px; border-bottom: 1px solid #1f2937;
-            position: sticky; top: 0; z-index: 20;
+
+        .app {
+            height: 100vh;
+            height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 14px calc(14px + env(safe-area-inset-bottom));
+            overflow: hidden;
+            gap: 6px;
         }
-        .navbar .brand a { color: #fff; font-size: 22px; font-weight: 800; text-decoration: none; letter-spacing: 1px; }
-        .navbar nav { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-        .navbar nav a { color: #9ca3af; text-decoration: none; font-size: 15px; }
-        .navbar nav a:hover { color: #60a5fa; }
+
+        .topbar {
+            width: 100%;
+            max-width: 760px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 4px 4px;
+            flex-shrink: 0;
+        }
+        .brand { color: #fff; font-size: 20px; font-weight: 800; letter-spacing: 1px; }
+        .topbar-right { display: flex; align-items: center; gap: 10px; }
+        .topbar-right a { color: #9ca3af; text-decoration: none; font-size: 13px; }
+        .topbar-right a:hover { color: #60a5fa; }
+
         .lang-select {
             background: #0b0f19; color: #e5e7eb; border: 1px solid #374151;
-            border-radius: 8px; padding: 6px 10px; font-size: 13px;
+            border-radius: 8px; padding: 5px 8px; font-size: 12px;
         }
-        .container {
-            flex: 1; width: 100%; max-width: 900px;
-            margin: 0 auto; padding: 24px 20px 40px;
-            display: flex; flex-direction: column; align-items: center;
-        }
-        .alert { padding: 12px 16px; border-radius: 10px; margin-bottom: 16px; font-size: 14px; width: 100%; max-width: 700px; }
-        .alert.error { background: #7f1d1d; color: #fecaca; border: 1px solid #b91c1c; }
-        .alert.success { background: #14532d; color: #bbf7d0; border: 1px solid #16a34a; }
 
-        .assistant-wrap {
-            display: flex; flex-direction: column;
-            align-items: center; justify-content: center;
-            width: 100%; padding: 40px 0 20px;
+        .assistant {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            max-width: 700px;
+            overflow: hidden;
+            min-height: 0;
+            padding: 4px 0;
         }
-        .assistant-orb {
-            position: relative; width: 220px; height: 220px;
+
+        .orb {
+            position: relative;
+            width: 200px;
+            height: 200px;
             border-radius: 50%;
-            background: radial-gradient(circle at 30% 30%, #3b82f6, #1d4ed8 40%, #0b0f19 80%);
+            background: radial-gradient(circle at 30% 30%, #3b82f6, #1d4ed8 45%, #0b0f19 85%);
             display: flex; align-items: center; justify-content: center;
-            box-shadow: 0 0 40px rgba(59,130,246,0.4), 0 0 100px rgba(59,130,246,0.25),
-                        inset 0 0 50px rgba(255,255,255,0.08);
-            transition: transform 0.25s ease, box-shadow 0.25s ease;
             cursor: pointer;
+            box-shadow:
+                0 0 40px rgba(59,130,246,0.45),
+                0 0 100px rgba(59,130,246,0.25),
+                inset 0 0 50px rgba(255,255,255,0.08);
+            transition: transform 0.2s ease;
+            user-select: none;
+            flex-shrink: 0;
         }
-        .assistant-orb:hover { transform: scale(1.03); }
-        .assistant-orb.recording {
+
+        .orb:active { transform: scale(0.97); }
+
+        .orb.recording {
             background: radial-gradient(circle at 30% 30%, #ef4444, #b91c1c 45%, #0b0f19 85%);
-            box-shadow: 0 0 60px rgba(239,68,68,0.6), 0 0 140px rgba(239,68,68,0.4);
+            box-shadow:
+                0 0 60px rgba(239,68,68,0.6),
+                0 0 140px rgba(239,68,68,0.4);
             animation: orbPulse 1.4s infinite;
         }
+
         @keyframes orbPulse {
             0% { box-shadow: 0 0 0 0 rgba(239,68,68,0.6), 0 0 60px rgba(239,68,68,0.6); }
-            70% { box-shadow: 0 0 0 30px rgba(239,68,68,0), 0 0 100px rgba(239,68,68,0.4); }
+            70% { box-shadow: 0 0 0 26px rgba(239,68,68,0), 0 0 100px rgba(239,68,68,0.4); }
             100% { box-shadow: 0 0 0 0 rgba(239,68,68,0), 0 0 60px rgba(239,68,68,0.6); }
         }
-        .assistant-orb .mic-icon { font-size: 80px; user-select: none; }
+
+        .orb .mic-icon { font-size: 70px; user-select: none; }
 
         .ring {
-            position: absolute; inset: -20px; border-radius: 50%;
+            position: absolute; inset: -16px; border-radius: 50%;
             border: 2px solid rgba(59,130,246,0.35);
-            animation: ringRotate 8s linear infinite;
+            animation: ringRotate 9s linear infinite;
+            pointer-events: none;
         }
-        .ring.two { inset: -40px; border-color: rgba(59,130,246,0.15); animation-duration: 14s; animation-direction: reverse; }
+        .ring.two {
+            inset: -32px;
+            border-color: rgba(59,130,246,0.15);
+            animation-duration: 15s;
+            animation-direction: reverse;
+        }
         @keyframes ringRotate { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 
-        .assistant-status {
-            margin-top: 26px; font-size: 18px; font-weight: 600;
-            color: #93c5fd; text-align: center; min-height: 26px;
+        .status {
+            margin-top: 14px;
+            font-size: 16px;
+            font-weight: 600;
+            color: #93c5fd;
+            text-align: center;
+            min-height: 20px;
             transition: color 0.25s;
+            padding: 0 10px;
         }
-        .assistant-status.recording { color: #fca5a5; }
-        .assistant-sub { font-size: 13px; color: #6b7280; margin-top: 6px; text-align: center; max-width: 340px; }
+        .status.recording { color: #fca5a5; }
 
-        .waveform { display: flex; gap: 6px; align-items: flex-end; height: 40px; margin-top: 18px; opacity: 0.2; transition: opacity 0.3s; }
+        .sub {
+            font-size: 12px;
+            color: #6b7280;
+            text-align: center;
+            margin-top: 4px;
+            max-width: 320px;
+        }
+
+        .waveform {
+            display: flex; gap: 5px; align-items: flex-end;
+            height: 26px; margin-top: 8px;
+            opacity: 0.15;
+            transition: opacity 0.3s;
+        }
         .waveform.active { opacity: 1; }
-        .waveform span { width: 6px; background: linear-gradient(180deg, #60a5fa, #1d4ed8); border-radius: 4px; height: 10px; }
+        .waveform span {
+            width: 5px; border-radius: 3px;
+            background: linear-gradient(180deg, #60a5fa, #1d4ed8);
+            height: 8px;
+        }
         .waveform.active span { animation: wave 1s infinite ease-in-out; }
         .waveform span:nth-child(1) { animation-delay: 0s; }
         .waveform span:nth-child(2) { animation-delay: 0.1s; }
@@ -92,118 +151,163 @@
         .waveform span:nth-child(7) { animation-delay: 0.2s; }
         .waveform span:nth-child(8) { animation-delay: 0.1s; }
         .waveform span:nth-child(9) { animation-delay: 0s; }
-        @keyframes wave { 0%, 100% { height: 10px; } 50% { height: 34px; } }
+        @keyframes wave { 0%, 100% { height: 8px; } 50% { height: 22px; } }
 
-        .form-wrap { width: 100%; max-width: 700px; margin-top: 30px; }
-        form { display: flex; flex-direction: column; gap: 14px; }
-        label { font-weight: 600; font-size: 13px; color: #cbd5e1; text-transform: uppercase; letter-spacing: 0.5px; }
-        textarea {
-            padding: 14px; border: 1px solid #374151; border-radius: 12px;
-            font-size: 16px; outline: none; font-family: inherit;
-            background: #0b0f19; color: #e5e7eb; resize: vertical; min-height: 130px;
+        .bottom-panel {
+            width: 100%;
+            max-width: 700px;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
         }
-        textarea:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,0.25); }
 
-        .btn {
-            background: linear-gradient(135deg, #2563eb, #1d4ed8);
-            color: #fff; padding: 15px 24px; border: none; border-radius: 12px;
-            font-size: 16px; font-weight: 700; cursor: pointer;
-            box-shadow: 0 8px 24px rgba(37,99,235,0.35);
+        .bottom-panel form {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
         }
-        .btn:hover { background: linear-gradient(135deg, #1d4ed8, #1e40af); }
-        .btn.secondary { background: #1f2937; text-decoration: none; text-align: center; box-shadow: none; }
-        .btn.secondary:hover { background: #374151; }
+
+        .transcript-box {
+            width: 100%;
+            background: #0b0f19;
+            border: 1px solid #374151;
+            border-radius: 10px;
+            padding: 8px 10px;
+            font-size: 13px;
+            color: #e5e7eb;
+            resize: none;
+            height: 52px;
+            outline: none;
+            font-family: inherit;
+        }
+        .transcript-box:focus {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 2px rgba(59,130,246,0.25);
+        }
 
         .error-box {
-            background: #450a0a; border: 1px solid #b91c1c; color: #fecaca;
-            padding: 10px 14px; border-radius: 8px; font-size: 13px; display: none;
+            background: #450a0a;
+            border: 1px solid #b91c1c;
+            color: #fecaca;
+            padding: 6px 10px;
+            border-radius: 8px;
+            font-size: 12px;
+            display: none;
         }
-        audio { width: 100%; margin-top: 8px; }
-        .row-buttons { display: flex; gap: 10px; flex-wrap: wrap; }
-        .demo-btn {
-            background: linear-gradient(135deg, #16a34a, #15803d);
-            color: #fff; padding: 13px 20px; border: none; border-radius: 10px;
-            font-weight: 700; cursor: pointer; font-size: 15px;
+
+        .row-actions {
+            display: flex;
+            gap: 8px;
+            width: 100%;
         }
-        .demo-btn:hover { background: linear-gradient(135deg, #15803d, #166534); }
-        .hint { font-size: 13px; color: #6b7280; margin-top: 4px; }
+
+        .btn {
+            flex: 1;
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            color: #fff;
+            padding: 12px 16px;
+            border: none;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 6px 18px rgba(37,99,235,0.35);
+            text-align: center;
+            text-decoration: none;
+        }
+        .btn:hover { background: linear-gradient(135deg, #1d4ed8, #1e40af); }
+
+        .btn.secondary {
+            background: #1f2937;
+            box-shadow: none;
+            flex: 0.6;
+        }
+        .btn.secondary:hover { background: #374151; }
+
+        audio { display: none; }
 
         @media (max-width: 600px) {
-            .navbar { flex-direction: column; gap: 10px; padding: 12px 14px; }
-            .navbar nav { justify-content: center; flex-wrap: wrap; gap: 10px; }
-            .navbar nav a { font-size: 14px; }
-            .assistant-orb { width: 170px; height: 170px; }
-            .assistant-orb .mic-icon { font-size: 60px; }
-            .btn, .demo-btn { width: 100%; text-align: center; }
-            .row-buttons { flex-direction: column; gap: 8px; }
+            .app { padding: 6px 10px calc(10px + env(safe-area-inset-bottom)); gap: 4px; }
+            .orb { width: 160px; height: 160px; }
+            .orb .mic-icon { font-size: 56px; }
+            .ring { inset: -12px; }
+            .ring.two { inset: -24px; }
+            .status { font-size: 14px; margin-top: 10px; }
+            .sub { display: none; }
+            .waveform { height: 22px; margin-top: 6px; }
+            .transcript-box { height: 46px; font-size: 12.5px; }
+            .btn { padding: 11px; font-size: 13.5px; }
+        }
+
+        @media (max-height: 700px) {
+            .orb { width: 150px; height: 150px; }
+            .orb .mic-icon { font-size: 52px; }
+            .status { margin-top: 10px; font-size: 13px; }
+            .waveform { height: 20px; margin-top: 6px; }
+            .transcript-box { height: 42px; }
+        }
+
+        @media (max-height: 620px) {
+            .orb { width: 130px; height: 130px; }
+            .orb .mic-icon { font-size: 44px; }
+            .sub { display: none; }
+            .transcript-box { height: 38px; }
+            .btn { padding: 10px; font-size: 13px; }
         }
     </style>
 </head>
 <body>
 
-    <header class="navbar">
-        <div class="brand"><a href="/">V2P</a></div>
-        <nav>
-            <a href="/dashboard">{{ t('dashboard') }}</a>
-            <a href="/voice-to-procedure">{{ t('speak') }}</a>
-            {% if session.get('user_role') == 'admin' %}
-                <a href="/admin">{{ t('admin_dashboard') }}</a>
-            {% endif %}
-            <a href="/logout">{{ t('logout') }}</a>
-            <select class="lang-select" onchange="location.href='/set-language/' + this.value">
-                {% for l in available_langs %}
-                    <option value="{{ l }}" {% if l == current_lang %}selected{% endif %}>{{ l|upper }}</option>
-                {% endfor %}
-            </select>
-        </nav>
-    </header>
+    <div class="app">
+        <div class="topbar">
+            <div class="brand">V2P</div>
+            <div class="topbar-right">
+                <a href="/dashboard">{{ t('dashboard') }}</a>
+                <a href="/logout">{{ t('logout') }}</a>
+                <select class="lang-select" onchange="location.href='/set-language/' + this.value">
+                    {% for l in available_langs %}
+                        <option value="{{ l }}" {% if l == current_lang %}selected{% endif %}>{{ l|upper }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
 
-    <main class="container">
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-                {% for category, message in messages %}
-                    <div class="alert {{ category }}">{{ message }}</div>
-                {% endfor %}
-            {% endif %}
-        {% endwith %}
-
-        <section class="assistant-wrap">
-            <div class="assistant-orb" id="orb">
+        <div class="assistant">
+            <div class="orb" id="orb">
                 <div class="ring"></div>
                 <div class="ring two"></div>
                 <span class="mic-icon">🎙️</span>
             </div>
 
-            <div class="assistant-status" id="assistantStatus">{{ t('not_recording') }}</div>
-            <div class="assistant-sub">Tap the orb and speak. AI will convert your voice into a structured procedure.</div>
+            <div class="status" id="assistantStatus">{{ t('not_recording') }}</div>
+            <div class="sub">Tap the orb and speak. AI will convert your voice into a structured procedure.</div>
 
             <div class="waveform" id="waveform">
                 <span></span><span></span><span></span>
                 <span></span><span></span><span></span>
                 <span></span><span></span><span></span>
             </div>
-        </section>
+        </div>
 
-        <div class="form-wrap">
-            <form method="POST" action="/voice-to-procedure" enctype="multipart/form-data">
-                <audio id="audioPlayback" controls style="display:none;"></audio>
+        <div class="bottom-panel">
+            <form method="POST" action="/voice-to-procedure" enctype="multipart/form-data" id="voiceForm">
                 <input type="file" id="audioFile" name="audio" accept="audio/*" style="display:none;">
+                <audio id="audioPlayback" controls></audio>
+
                 <div id="errorBox" class="error-box"></div>
 
-                <label>{{ t('transcript') }}</label>
-                <textarea id="transcript" name="transcript"
-                    placeholder="Your voice transcript will appear here after recording, or type manually..."
+                <textarea id="transcript" name="transcript" class="transcript-box"
+                    placeholder="Your voice transcript will appear here, or type manually..."
                     required></textarea>
 
-                <div class="row-buttons">
-                    <button type="button" id="demoBtn" class="demo-btn">⚡ Fill Demo Transcript</button>
+                <div class="row-actions">
+                    <button class="btn" type="submit">Continue →</button>
+                    <a class="btn secondary" href="/dashboard">{{ t('back_dashboard') }}</a>
                 </div>
-
-                <button class="btn" type="submit">Continue →</button>
-                <a class="btn secondary" href="/dashboard">{{ t('back_dashboard') }}</a>
             </form>
         </div>
-    </main>
+    </div>
 
     <script>
         const orb = document.getElementById("orb");
@@ -213,7 +317,7 @@
         const audioFileInput = document.getElementById("audioFile");
         const transcript = document.getElementById("transcript");
         const errorBox = document.getElementById("errorBox");
-        const form = document.querySelector("form");
+        const form = document.getElementById("voiceForm");
 
         let mediaRecorder = null;
         let recordedChunks = [];
@@ -252,9 +356,7 @@
 
                             const blob = new Blob(recordedChunks, { type: "audio/webm" });
                             const url = URL.createObjectURL(blob);
-
                             audioPlayback.src = url;
-                            audioPlayback.style.display = "block";
 
                             const file = new File([blob], "voice.webm", { type: "audio/webm" });
                             const dt = new DataTransfer();
@@ -318,21 +420,11 @@
             }
         }
 
-        const demoBtn = document.getElementById("demoBtn");
-        demoBtn.addEventListener("click", () => {
-            transcript.value =
-                "First check the power cable and confirm the server is off. " +
-                "Warning: do not touch the live wire. " +
-                "Then restart the server and verify that the status light is green. " +
-                "Finally check the database connection.";
-            transcript.focus();
-        });
-
         form.addEventListener("submit", (e) => {
             if (!transcript.value.trim()) {
                 e.preventDefault();
                 errorBox.style.display = "block";
-                errorBox.textContent = "Transcript is empty. Record audio or click Demo Transcript first.";
+                errorBox.textContent = "Transcript is empty. Record audio or type manually.";
             }
         });
     </script>

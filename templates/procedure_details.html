@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="{{ current_lang }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Procedure Details</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: "Segoe UI", Arial, sans-serif;
+            background: #0b0f19; color: #e5e7eb; min-height: 100vh;
+            display: flex; flex-direction: column;
+        }
+        .navbar {
+            display: flex; justify-content: space-between; align-items: center;
+            background: #05070d; padding: 16px 32px; border-bottom: 1px solid #1f2937;
+        }
+        .navbar .brand a { color: #fff; font-size: 22px; font-weight: 800; text-decoration: none; }
+        .navbar nav a { color: #9ca3af; text-decoration: none; margin-left: 18px; font-size: 15px; }
+        .navbar nav a:hover { color: #60a5fa; }
+
+        .container { flex: 1; max-width: 900px; width: 100%; margin: 40px auto; padding: 0 20px; }
+        .card {
+            background: #111827; padding: 34px; border-radius: 16px;
+            border: 1px solid #1f2937; box-shadow: 0 20px 50px rgba(0,0,0,0.35);
+        }
+        h2 { margin-bottom: 10px; color: #f9fafb; font-size: 24px; }
+        p.sub { color: #9ca3af; margin-bottom: 22px; font-size: 15px; }
+        form { display: flex; flex-direction: column; gap: 14px; }
+        label {
+            font-weight: 600; font-size: 13px; color: #cbd5e1;
+            text-transform: uppercase; letter-spacing: 0.5px;
+        }
+        input, textarea {
+            padding: 14px; border: 1px solid #374151; border-radius: 10px;
+            font-size: 16px; outline: none; font-family: inherit;
+            background: #0b0f19; color: #e5e7eb;
+        }
+        input:focus, textarea:focus {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59,130,246,0.25);
+        }
+        textarea { resize: vertical; min-height: 120px; }
+        .btn {
+            background: #2563eb; color: #fff; padding: 15px 24px;
+            border: none; border-radius: 10px; font-size: 16px;
+            font-weight: 700; cursor: pointer; margin-top: 6px;
+        }
+        .btn:hover { background: #1d4ed8; }
+        .btn.secondary { background: #1f2937; text-decoration: none; text-align: center; }
+        .btn.secondary:hover { background: #374151; }
+        .pre {
+            background: #0b0f19; border: 1px solid #1f2937;
+            border-radius: 10px; padding: 14px; white-space: pre-wrap;
+            font-family: Consolas, monospace; font-size: 14px;
+            color: #e5e7eb; margin-bottom: 10px;
+        }
+        @media (max-width: 600px) {
+            .navbar { flex-direction: column; gap: 10px; padding: 14px 16px; }
+            .navbar nav a { margin-left: 0; margin: 0 8px; }
+            .container { padding: 0 12px; margin: 20px auto; }
+            .card { padding: 22px 16px; }
+            .btn { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <header class="navbar">
+        <div class="brand"><a href="/">V2P</a></div>
+        <nav>
+            <a href="/dashboard">Dashboard</a>
+            <a href="/voice-to-procedure">Speak to Speak</a>
+            <a href="/logout">Logout</a>
+        </nav>
+    </header>
+
+    <main class="container">
+        <section class="card">
+            <h2>📝 Procedure Details</h2>
+            <p class="sub">Your voice transcript is ready. Add a title and category to generate the procedure.</p>
+
+            <label>Voice Transcript</label>
+            <div class="pre">{{ transcript }}</div>
+
+            <form method="POST" action="/procedure-details">
+                <label>Procedure Title</label>
+                <input type="text" name="title" placeholder="e.g. Restart Server" required>
+
+                <label>Category</label>
+                <input type="text" name="category" placeholder="e.g. IT / Medical / Lab">
+
+                <button class="btn" type="submit">Generate Procedure</button>
+                <a class="btn secondary" href="/voice-to-procedure">Back to Speak</a>
+            </form>
+        </section>
+    </main>
+</body>
+</html>

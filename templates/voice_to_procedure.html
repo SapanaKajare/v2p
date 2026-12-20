@@ -42,18 +42,17 @@
             text-transform: uppercase; letter-spacing: 0.5px;
         }
 
-        input, textarea, select {
+        textarea {
             padding: 14px; border: 1px solid #374151; border-radius: 10px;
             font-size: 16px; outline: none; font-family: inherit;
             background: #0b0f19; color: #e5e7eb;
+            resize: vertical; min-height: 170px;
         }
 
-        input:focus, textarea:focus, select:focus {
+        textarea:focus {
             border-color: #3b82f6;
             box-shadow: 0 0 0 3px rgba(59,130,246,0.25);
         }
-
-        textarea { resize: vertical; min-height: 170px; }
 
         .voice-box {
             background: #0b0f19; border: 1px dashed #374151;
@@ -112,54 +111,18 @@
         }
         .demo-btn:hover { background: #15803d; }
 
-        /* MOBILE FIRST */
         @media (max-width: 600px) {
-            .navbar {
-                flex-direction: column;
-                gap: 10px;
-                padding: 14px 16px;
-            }
-            .navbar nav {
-                justify-content: center;
-                flex-wrap: wrap;
-                gap: 10px;
-            }
-            .navbar nav a {
-                font-size: 14px;
-            }
-            .container {
-                padding: 0 12px;
-                margin: 20px auto;
-            }
-            .card {
-                padding: 20px 16px;
-            }
-            .card h2 {
-                font-size: 20px;
-            }
-            .mic-btn, .btn, .demo-btn {
-                width: 100%;
-                text-align: center;
-                font-size: 16px;
-            }
-            .voice-controls {
-                flex-direction: column;
-                align-items: stretch;
-            }
-            .status-text {
-                text-align: center;
-                margin-top: 6px;
-            }
-            textarea {
-                min-height: 140px;
-            }
-            #micSelect {
-                width: 100%;
-            }
-            .row-buttons {
-                flex-direction: column;
-                gap: 8px;
-            }
+            .navbar { flex-direction: column; gap: 10px; padding: 14px 16px; }
+            .navbar nav { justify-content: center; flex-wrap: wrap; gap: 10px; }
+            .navbar nav a { font-size: 14px; }
+            .container { padding: 0 12px; margin: 20px auto; }
+            .card { padding: 20px 16px; }
+            .card h2 { font-size: 20px; }
+            .mic-btn, .btn, .demo-btn { width: 100%; text-align: center; font-size: 16px; }
+            .voice-controls { flex-direction: column; align-items: stretch; }
+            .status-text { text-align: center; margin-top: 6px; }
+            textarea { min-height: 140px; }
+            .row-buttons { flex-direction: column; gap: 8px; }
         }
     </style>
 </head>
@@ -196,12 +159,6 @@
             <p class="sub">{{ t('app_name') }} — record directly from your phone mic.</p>
 
             <form method="POST" action="/voice-to-procedure" enctype="multipart/form-data">
-                <label>{{ t('title') }}</label>
-                <input type="text" name="title" placeholder="e.g. Restart Server" required>
-
-                <label>{{ t('category') }}</label>
-                <input type="text" name="category" placeholder="e.g. IT / Medical / Lab">
-
                 <label>{{ t('transcript') }}</label>
 
                 <div class="voice-box">
@@ -227,7 +184,7 @@
                     placeholder="Your voice transcript will appear here after recording, or type manually..."
                     required></textarea>
 
-                <button class="btn" type="submit">{{ t('generate') }}</button>
+                <button class="btn" type="submit">Continue →</button>
                 <a class="btn secondary" href="/dashboard">{{ t('back_dashboard') }}</a>
             </form>
         </section>
@@ -343,7 +300,7 @@
                 }
 
                 transcript.value = data.transcript || "";
-                recStatus.textContent = "Transcription complete. Click Generate Procedure.";
+                recStatus.textContent = "Transcription complete. Click Continue.";
                 errorBox.style.display = "none";
             } catch (err) {
                 errorBox.style.display = "block";

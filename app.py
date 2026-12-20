@@ -3,6 +3,7 @@ import re
 import uuid
 import shutil
 import mysql.connector
+from datetime import timedelta
 from flask import (
     Flask, render_template, request, redirect,
     url_for, flash, session, jsonify
@@ -13,6 +14,12 @@ from config import Config
 
 app = Flask(__name__)
 app.config.from_object(Config)
+
+# Persistent login
+app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(days=30)
+app.config["SESSION_COOKIE_PERMANENT"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.config["SESSION_COOKIE_SECURE"] = False
 
 
 # ---------------- FFMPEG AUTO-DETECT ----------------
@@ -228,7 +235,7 @@ ACTION_KEYWORDS = [
     "clean", "replace", "turn on", "turn off", "switch",
     "upload", "download", "install", "configure", "setup",
     "create", "build", "launch", "enable", "disable",
-    "display", "promote", "attract", "use", "press",
+    "display", "promote", "attract", "use",
     "उघडा", "बंद", "सुरू", "थांबवा"
 ]
 
@@ -465,20 +472,16 @@ def transcribe_audio_file(path, lang="en"):
     try:
         sound = AudioSegment.from_file(path)
 
-        # 1) Trim leading / trailing silence
         start_trim = detect_leading_silence(sound, silence_threshold=-45.0, chunk_size=10)
         end_trim = detect_leading_silence(sound.reverse(), silence_threshold=-45.0, chunk_size=10)
         duration = len(sound)
         trimmed = sound[start_trim:duration - end_trim] if duration - end_trim > start_trim else sound
 
-        # 2) Voice band filter — removes fan rumble (<350 Hz) and hiss (>3000 Hz)
         filtered = trimmed.high_pass_filter(350).low_pass_filter(3000)
 
-        # 3) Reject if too quiet / mostly noise
         if filtered.dBFS < -45:
             raise Exception("Too quiet or mostly background noise. Move closer to mic and speak louder.")
 
-        # 4) Boost voice
         filtered = filtered.apply_gain(+8)
 
         cleaned = path.replace(".wav", "_clean.wav")
@@ -562,7 +565,13 @@ def transcribe_route():
 
 @app.route("/")
 def index():
-    session.clear()
+    return render_template("splash.html")
+
+
+@app.route("/check-login")
+def check_login():
+    if "user_id" in session:
+        return redirect(url_for("dashboard"))
     return redirect(url_for("login"))
 
 
@@ -609,12 +618,19 @@ def register():
             "INSERT INTO users (name, email, password, role, language) VALUES (%s, %s, %s, %s, %s)",
             (name, email, password_hash, "user", get_lang())
         )
+        new_user_id = cursor.lastrowid
         conn.commit()
         cursor.close()
         conn.close()
 
+        # Auto-login after registration
+        session.permanent = True
+        session["user_id"] = new_user_id
+        session["user_name"] = name
+        session["user_role"] = "user"
+
         flash(t("registered"), "success")
-        return redirect(url_for("login"))
+        return redirect(url_for("voice_to_procedure"))
 
     return render_template("register.html")
 
@@ -626,6 +642,7 @@ def login():
         password = request.form.get("password", "")
 
         if email == Config.ADMIN_EMAIL and password == Config.ADMIN_PASSWORD:
+            session.permanent = True
             session["user_id"] = 0
             session["user_name"] = "Administrator"
             session["user_role"] = "admin"
@@ -640,6 +657,7 @@ def login():
         conn.close()
 
         if user and check_password_hash(user["password"], password):
+            session.permanent = True
             session["user_id"] = user["user_id"]
             session["user_name"] = user["name"]
             session["user_role"] = user.get("role", "user")
@@ -649,7 +667,7 @@ def login():
 
             if session["user_role"] == "admin":
                 return redirect(url_for("admin_dashboard"))
-            return redirect(url_for("dashboard"))
+            return redirect(url_for("voice_to_procedure"))
 
         flash(t("invalid_login"), "error")
         return redirect(url_for("login"))
@@ -742,14 +760,12 @@ def admin_dashboard():
     )
 
 
-# ---------------- VOICE → PROCEDURE ----------------
+# ---------------- VOICE → DETAILS → GENERATE ----------------
 
 @app.route("/voice-to-procedure", methods=["GET", "POST"])
 @login_required
 def voice_to_procedure():
     if request.method == "POST":
-        title = request.form.get("title", "").strip()
-        category = request.form.get("category", "").strip()
         transcript = request.form.get("transcript", "").strip()
 
         if not transcript and "audio" in request.files:
@@ -782,9 +798,27 @@ def voice_to_procedure():
                     flash(f"Audio transcription failed: {e}", "error")
                     return redirect(url_for("voice_to_procedure"))
 
+        if not transcript:
+            flash("Transcript is required.", "error")
+            return redirect(url_for("voice_to_procedure"))
+
+        session["pending_transcript"] = transcript
+        return redirect(url_for("procedure_details"))
+
+    return render_template("voice_to_procedure.html")
+
+
+@app.route("/procedure-details", methods=["GET", "POST"])
+@login_required
+def procedure_details():
+    if request.method == "POST":
+        title = request.form.get("title", "").strip()
+        category = request.form.get("category", "").strip()
+        transcript = session.get("pending_transcript", "")
+
         if not title or not transcript:
             flash(t("voice_required"), "error")
-            return redirect(url_for("voice_to_procedure"))
+            return redirect(url_for("procedure_details"))
 
         generated_text, steps, warnings, keywords = generate_procedure(transcript)
 
@@ -816,10 +850,16 @@ def voice_to_procedure():
         cursor.close()
         conn.close()
 
+        session.pop("pending_transcript", None)
+
         flash(t("voice_success"), "success")
         return redirect(url_for("procedure_result", procedure_id=procedure_id))
 
-    return render_template("voice_to_procedure.html")
+    transcript = session.get("pending_transcript", "")
+    if not transcript:
+        return redirect(url_for("voice_to_procedure"))
+
+    return render_template("procedure_details.html", transcript=transcript)
 
 
 @app.route("/create", methods=["GET", "POST"])

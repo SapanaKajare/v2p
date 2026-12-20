@@ -15,7 +15,7 @@ from config import Config
 app = Flask(__name__)
 app.config.from_object(Config)
 
-# Persistent login
+# Persistent login (30 days)
 app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(days=30)
 app.config["SESSION_COOKIE_PERMANENT"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
@@ -571,7 +571,7 @@ def index():
 @app.route("/check-login")
 def check_login():
     if "user_id" in session:
-        return redirect(url_for("dashboard"))
+        return redirect(url_for("voice_to_procedure"))
     return redirect(url_for("login"))
 
 
@@ -589,7 +589,7 @@ def health():
 def set_language(lang):
     if lang in TRANSLATIONS:
         session["language"] = lang
-    return redirect(request.referrer or url_for("dashboard"))
+    return redirect(request.referrer or url_for("voice_to_procedure"))
 
 
 @app.route("/register", methods=["GET", "POST"])
@@ -623,7 +623,6 @@ def register():
         cursor.close()
         conn.close()
 
-        # Auto-login after registration
         session.permanent = True
         session["user_id"] = new_user_id
         session["user_name"] = name

@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="{{ current_lang }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ t('register') }} - {{ t('app_name') }}</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: "Segoe UI", Arial, sans-serif;
+            background: #0b0f19;
+            color: #e5e7eb;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #05070d;
+            padding: 16px 32px;
+            border-bottom: 1px solid #1f2937;
+        }
+
+        .navbar .brand a { color: #fff; font-size: 22px; font-weight: 800; text-decoration: none; }
+        .navbar nav { display: flex; align-items: center; gap: 14px; }
+        .navbar nav a { color: #9ca3af; text-decoration: none; font-size: 15px; }
+        .navbar nav a:hover { color: #60a5fa; }
+
+        .lang-select {
+            background: #0b0f19;
+            color: #e5e7eb;
+            border: 1px solid #374151;
+            border-radius: 8px;
+            padding: 6px 10px;
+            font-size: 13px;
+        }
+
+        .container {
+            flex: 1;
+            max-width: 460px;
+            width: 100%;
+            margin: 60px auto;
+            padding: 0 20px;
+        }
+
+        .card {
+            background: #111827;
+            padding: 34px;
+            border-radius: 16px;
+            border: 1px solid #1f2937;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.4);
+        }
+
+        .card h2 { margin-bottom: 8px; color: #f9fafb; font-size: 26px; }
+        .card p.sub { color: #9ca3af; font-size: 14px; margin-bottom: 22px; }
+
+        form { display: flex; flex-direction: column; gap: 14px; }
+
+        label {
+            font-weight: 600;
+            font-size: 13px;
+            color: #cbd5e1;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        input {
+            padding: 13px;
+            border: 1px solid #374151;
+            border-radius: 10px;
+            font-size: 15px;
+            outline: none;
+            background: #0b0f19;
+            color: #e5e7eb;
+        }
+
+        input:focus {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59,130,246,0.25);
+        }
+
+        .btn {
+            background: #2563eb;
+            color: #fff;
+            padding: 13px;
+            border: none;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 8px;
+        }
+
+        .btn:hover { background: #1d4ed8; }
+
+        .muted { margin-top: 20px; font-size: 14px; color: #9ca3af; text-align: center; }
+        .muted a { color: #60a5fa; text-decoration: none; }
+        .muted a:hover { text-decoration: underline; }
+
+        .alert { padding: 12px; border-radius: 10px; margin-bottom: 16px; font-size: 14px; }
+        .alert.error { background: #7f1d1d; color: #fecaca; border: 1px solid #b91c1c; }
+        .alert.success { background: #14532d; color: #bbf7d0; border: 1px solid #16a34a; }
+    </style>
+</head>
+<body>
+
+    <header class="navbar">
+        <div class="brand"><a href="/">V2P</a></div>
+        <nav>
+            <a href="/login">{{ t('login') }}</a>
+            <a href="/register">{{ t('register') }}</a>
+            <select class="lang-select" onchange="location.href='/set-language/' + this.value">
+                {% for l in available_langs %}
+                    <option value="{{ l }}" {% if l == current_lang %}selected{% endif %}>{{ l|upper }}</option>
+                {% endfor %}
+            </select>
+        </nav>
+    </header>
+
+    <main class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert {{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <section class="card">
+            <h2>{{ t('create_account') }}</h2>
+            <p class="sub">{{ t('app_name') }}</p>
+            <form method="POST" action="/register">
+                <label>{{ t('name') }}</label>
+                <input type="text" name="name" placeholder="John Doe" required>
+
+                <label>{{ t('email') }}</label>
+                <input type="email" name="email" placeholder="you@example.com" required>
+
+                <label>{{ t('password') }}</label>
+                <input type="password" name="password" placeholder="••••••••" required>
+
+                <button class="btn" type="submit">{{ t('create_account') }}</button>
+            </form>
+            <p class="muted">{{ t('have_account') }} <a href="/login">{{ t('login') }}</a></p>
+        </section>
+    </main>
+
+</body>
+</html>

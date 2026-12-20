@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voice to Procedure — AI Voice Documentation</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: "Segoe UI", Arial, sans-serif;
+            background: #0b0f19;
+            color: #e5e7eb;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #05070d;
+            padding: 16px 32px;
+            border-bottom: 1px solid #1f2937;
+        }
+
+        .navbar .brand a {
+            color: #fff;
+            font-size: 22px;
+            font-weight: 800;
+            text-decoration: none;
+            letter-spacing: 1px;
+        }
+
+        .navbar nav a {
+            color: #9ca3af;
+            text-decoration: none;
+            margin-left: 20px;
+            font-size: 15px;
+        }
+
+        .navbar nav a:hover { color: #60a5fa; }
+
+        .container {
+            flex: 1;
+            max-width: 1100px;
+            width: 100%;
+            margin: 50px auto;
+            padding: 0 20px;
+        }
+
+        .hero {
+            display: grid;
+            grid-template-columns: 1.15fr 1fr;
+            gap: 32px;
+            align-items: center;
+            background: linear-gradient(135deg, #111827 0%, #0f172a 100%);
+            padding: 48px;
+            border-radius: 20px;
+            border: 1px solid #1f2937;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.45);
+        }
+
+        .badge {
+            display: inline-block;
+            background: rgba(37,99,235,0.15);
+            color: #93c5fd;
+            padding: 6px 14px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            margin-bottom: 16px;
+            border: 1px solid rgba(37,99,235,0.35);
+        }
+
+        .hero-text h1 {
+            font-size: 44px;
+            margin-bottom: 16px;
+            color: #f9fafb;
+            line-height: 1.15;
+        }
+
+        .hero-text p {
+            color: #9ca3af;
+            font-size: 17px;
+            margin-bottom: 26px;
+            line-height: 1.6;
+        }
+
+        .actions { display: flex; gap: 14px; flex-wrap: wrap; }
+
+        .btn {
+            display: inline-block;
+            background: #2563eb;
+            color: #fff;
+            padding: 13px 24px;
+            border-radius: 10px;
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 15px;
+            transition: background 0.2s;
+        }
+
+        .btn:hover { background: #1d4ed8; }
+
+        .btn.secondary { background: #1f2937; color: #e5e7eb; }
+        .btn.secondary:hover { background: #374151; }
+
+        .hero-box {
+            background: #0b0f19;
+            border: 1px solid #1f2937;
+            border-radius: 14px;
+            padding: 26px;
+        }
+
+        .hero-box h3 {
+            margin-bottom: 16px;
+            color: #f9fafb;
+            font-size: 16px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .hero-box ul { list-style: none; }
+
+        .hero-box li {
+            padding: 10px 0;
+            color: #cbd5e1;
+            border-bottom: 1px dashed #1f2937;
+            font-size: 14px;
+        }
+
+        .hero-box li:last-child { border-bottom: none; }
+
+        .features {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-top: 30px;
+        }
+
+        .feature {
+            background: #111827;
+            border: 1px solid #1f2937;
+            border-radius: 14px;
+            padding: 22px;
+        }
+
+        .feature h4 { color: #f9fafb; margin-bottom: 8px; font-size: 16px; }
+        .feature p { color: #9ca3af; font-size: 14px; line-height: 1.5; }
+
+        .footer {
+            text-align: center;
+            padding: 20px;
+            background: #05070d;
+            color: #6b7280;
+            font-size: 14px;
+            border-top: 1px solid #1f2937;
+        }
+
+        @media (max-width: 800px) {
+            .hero { grid-template-columns: 1fr; padding: 28px; }
+            .hero-text h1 { font-size: 30px; }
+            .features { grid-template-columns: 1fr; }
+            .navbar { flex-direction: column; gap: 10px; }
+        }
+    </style>
+</head>
+<body>
+
+    <header class="navbar">
+        <div class="brand"><a href="/">V2P</a></div>
+        <nav>
+            <a href="/">Home</a>
+            <a href="/login">Login</a>
+            <a href="/register">Register</a>
+        </nav>
+    </header>
+
+    <main class="container">
+        <section class="hero">
+            <div class="hero-text">
+                <span class="badge">AI + NLP POWERED</span>
+                <h1>Voice to Procedure</h1>
+                <p>Turn spoken notes into clean, structured, professional procedures with steps, warnings, and keywords — automatically.</p>
+                <div class="actions">
+                    <a class="btn" href="/register">Get Started Free</a>
+                    <a class="btn secondary" href="/login">Login</a>
+                </div>
+            </div>
+            <div class="hero-box">
+                <h3>Core Capabilities</h3>
+                <ul>
+                    <li>🎙️ Browser voice recording</li>
+                    <li>🧠 AI + NLP step detection</li>
+                    <li>⚠️ Automatic warnings</li>
+                    <li>🔑 Keyword extraction</li>
+                    <li>🗄️ MySQL storage</li>
+                </ul>
+            </div>
+        </section>
+
+        <section class="features">
+            <div class="feature">
+                <h4>🎙️ Voice Capture</h4>
+                <p>Record directly in Chrome or Edge and get instant transcript text.</p>
+            </div>
+            <div class="feature">
+                <h4>🧠 AI Procedure Builder</h4>
+                <p>Text is split, classified, and converted into numbered steps.</p>
+            </div>
+            <div class="feature">
+                <h4>⚠️ Warning Detection</h4>
+                <p>Danger words like "warning", "do not", "risk" are flagged automatically.</p>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <p>&copy; 2025 Voice to Procedure. All rights reserved.</p>
+    </footer>
+
+</body>
+</html>

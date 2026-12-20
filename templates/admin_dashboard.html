@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="{{ current_lang }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ t('admin_dashboard') }} - {{ t('app_name') }}</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: "Segoe UI", Arial, sans-serif;
+            background: #0b0f19;
+            color: #e5e7eb;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #05070d;
+            padding: 16px 32px;
+            border-bottom: 1px solid #1f2937;
+        }
+
+        .navbar .brand a { color: #fff; font-size: 22px; font-weight: 800; text-decoration: none; }
+        .navbar nav { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+        .navbar nav a { color: #9ca3af; text-decoration: none; font-size: 15px; }
+        .navbar nav a:hover { color: #60a5fa; }
+
+        .lang-select {
+            background: #0b0f19;
+            color: #e5e7eb;
+            border: 1px solid #374151;
+            border-radius: 8px;
+            padding: 6px 10px;
+            font-size: 13px;
+        }
+
+        .container {
+            flex: 1;
+            max-width: 1200px;
+            width: 100%;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+
+        .welcome {
+            background: linear-gradient(135deg, #111827 0%, #0f172a 100%);
+            border: 1px solid #1f2937;
+            border-radius: 16px;
+            padding: 28px 32px;
+            margin-bottom: 24px;
+        }
+
+        .welcome h1 { font-size: 26px; color: #f9fafb; margin-bottom: 6px; }
+        .welcome p { color: #9ca3af; font-size: 15px; }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 18px;
+            margin-bottom: 24px;
+        }
+
+        .stat {
+            background: #111827;
+            border: 1px solid #1f2937;
+            border-radius: 14px;
+            padding: 22px;
+        }
+
+        .stat .label { color: #9ca3af; font-size: 13px; text-transform: uppercase; letter-spacing: 1px; }
+        .stat .value { font-size: 32px; font-weight: 800; color: #f9fafb; margin-top: 6px; }
+
+        .card {
+            background: #111827;
+            padding: 30px;
+            border-radius: 16px;
+            border: 1px solid #1f2937;
+            margin-bottom: 24px;
+        }
+
+        .card h2 { color: #f9fafb; font-size: 22px; margin-bottom: 16px; }
+
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+            margin-top: 12px;
+        }
+
+        .table th {
+            background: #0b0f19;
+            text-align: left;
+            padding: 12px;
+            color: #9ca3af;
+            border-bottom: 1px solid #1f2937;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .table td {
+            padding: 14px 12px;
+            border-bottom: 1px solid #1f2937;
+            color: #e5e7eb;
+        }
+
+        .table tr:hover td { background: #1f2937; }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .badge.admin { background: #7f1d1d; color: #fecaca; }
+        .badge.user { background: #1e3a8a; color: #bfdbfe; }
+
+        @media (max-width: 800px) {
+            .stats { grid-template-columns: 1fr; }
+            .navbar { flex-direction: column; gap: 10px; }
+            .table { font-size: 13px; }
+        }
+    </style>
+</head>
+<body>
+
+    <header class="navbar">
+        <div class="brand"><a href="/">V2P</a></div>
+        <nav>
+            <a href="/dashboard">{{ t('dashboard') }}</a>
+            <a href="/admin">{{ t('admin_dashboard') }}</a>
+            <a href="/voice-to-procedure">{{ t('speak') }}</a>
+            <a href="/logout">{{ t('logout') }}</a>
+            <select class="lang-select" onchange="location.href='/set-language/' + this.value">
+                {% for l in available_langs %}
+                    <option value="{{ l }}" {% if l == current_lang %}selected{% endif %}>{{ l|upper }}</option>
+                {% endfor %}
+            </select>
+        </nav>
+    </header>
+
+    <main class="container">
+        <section class="welcome">
+            <h1>{{ t('admin_dashboard') }} 🛡️</h1>
+            <p>{{ t('app_name') }} — {{ t('admin_dashboard') }}</p>
+        </section>
+
+        <section class="stats">
+            <div class="stat">
+                <div class="label">{{ t('total_users') }}</div>
+                <div class="value">{{ total_users }}</div>
+            </div>
+            <div class="stat">
+                <div class="label">{{ t('total_procedures') }}</div>
+                <div class="value">{{ total_procedures }}</div>
+            </div>
+        </section>
+
+        <section class="card">
+            <h2>{{ t('all_users') }}</h2>
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>{{ t('name') }}</th>
+                        <th>{{ t('email') }}</th>
+                        <th>{{ t('role') }}</th>
+                        <th>{{ t('language') }}</th>
+                        <th>{{ t('created') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for u in users %}
+                    <tr>
+                        <td>{{ u.user_id }}</td>
+                        <td>{{ u.name }}</td>
+                        <td>{{ u.email }}</td>
+                        <td><span class="badge {{ u.role }}">{{ u.role }}</span></td>
+                        <td>{{ u.language|upper }}</td>
+                        <td>{{ u.created_at }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </section>
+
+        <section class="card">
+            <h2>{{ t('all_procedures') }}</h2>
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>{{ t('title_col') }}</th>
+                        <th>{{ t('category_col') }}</th>
+                        <th>{{ t('name') }}</th>
+                        <th>{{ t('created') }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in procedures %}
+                    <tr>
+                        <td>{{ p.procedure_id }}</td>
+                        <td>{{ p.title }}</td>
+                        <td>{{ p.category or "-" }}</td>
+                        <td>{{ p.user_name }}</td>
+                        <td>{{ p.created_at }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </section>
+    </main>
+
+</body>
+</html>

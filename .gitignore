@@ -1,0 +1,10 @@
+venv/
+.env
+__pycache__/
+generated_pdfs/
+*.wav
+*.webm
+*.mp3
+*.mp4
+*.pdf
+*.zip

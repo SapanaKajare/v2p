@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="{{ current_lang }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ t('dashboard') }} - {{ t('app_name') }}</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: "Segoe UI", Arial, sans-serif;
+            background: #0b0f19;
+            color: #e5e7eb;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #05070d;
+            padding: 16px 32px;
+            border-bottom: 1px solid #1f2937;
+        }
+
+        .navbar .brand a { color: #fff; font-size: 22px; font-weight: 800; text-decoration: none; }
+        .navbar nav { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+        .navbar nav a { color: #9ca3af; text-decoration: none; font-size: 15px; }
+        .navbar nav a:hover { color: #60a5fa; }
+
+        .lang-select {
+            background: #0b0f19;
+            color: #e5e7eb;
+            border: 1px solid #374151;
+            border-radius: 8px;
+            padding: 6px 10px;
+            font-size: 13px;
+        }
+
+        .container {
+            flex: 1;
+            max-width: 1100px;
+            width: 100%;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+
+        .welcome {
+            background: linear-gradient(135deg, #111827 0%, #0f172a 100%);
+            border: 1px solid #1f2937;
+            border-radius: 16px;
+            padding: 28px 32px;
+            margin-bottom: 24px;
+        }
+
+        .welcome h1 { font-size: 26px; color: #f9fafb; margin-bottom: 6px; }
+        .welcome p { color: #9ca3af; font-size: 15px; }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 18px;
+            margin-bottom: 24px;
+        }
+
+        .stat {
+            background: #111827;
+            border: 1px solid #1f2937;
+            border-radius: 14px;
+            padding: 22px;
+        }
+
+        .stat .label { color: #9ca3af; font-size: 13px; text-transform: uppercase; letter-spacing: 1px; }
+        .stat .value { font-size: 32px; font-weight: 800; color: #f9fafb; margin-top: 6px; }
+
+        .card {
+            background: #111827;
+            padding: 30px;
+            border-radius: 16px;
+            border: 1px solid #1f2937;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 18px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .card h2 { color: #f9fafb; font-size: 22px; }
+
+        .btn {
+            display: inline-block;
+            background: #2563eb;
+            color: #fff;
+            padding: 12px 22px;
+            border-radius: 10px;
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 15px;
+        }
+
+        .btn:hover { background: #1d4ed8; }
+
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+            margin-top: 12px;
+        }
+
+        .table th {
+            background: #0b0f19;
+            text-align: left;
+            padding: 12px;
+            color: #9ca3af;
+            border-bottom: 1px solid #1f2937;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .table td {
+            padding: 14px 12px;
+            border-bottom: 1px solid #1f2937;
+            color: #e5e7eb;
+        }
+
+        .table tr:hover td { background: #1f2937; }
+
+        .link { color: #60a5fa; text-decoration: none; font-weight: 600; }
+        .link:hover { text-decoration: underline; }
+
+        .muted { margin-top: 12px; font-size: 14px; color: #9ca3af; }
+
+        @media (max-width: 800px) {
+            .stats { grid-template-columns: 1fr; }
+            .navbar { flex-direction: column; gap: 10px; }
+            .table { font-size: 13px; }
+        }
+    </style>
+</head>
+<body>
+
+    <header class="navbar">
+        <div class="brand"><a href="/">V2P</a></div>
+        <nav>
+            <a href="/dashboard">{{ t('dashboard') }}</a>
+            <a href="/voice-to-procedure">{{ t('speak') }}</a>
+            {% if session.get('user_role') == 'admin' %}
+                <a href="/admin">{{ t('admin_dashboard') }}</a>
+            {% endif %}
+            <a href="/logout">{{ t('logout') }}</a>
+            <select class="lang-select" onchange="location.href='/set-language/' + this.value">
+                {% for l in available_langs %}
+                    <option value="{{ l }}" {% if l == current_lang %}selected{% endif %}>{{ l|upper }}</option>
+                {% endfor %}
+            </select>
+        </nav>
+    </header>
+
+    <main class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert {{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <section class="welcome">
+            <h1>{{ t('welcome') }}, {{ session.get('user_name') }} 👋</h1>
+            <p>{{ t('app_name') }} — {{ t('dashboard') }}</p>
+        </section>
+
+        <section class="stats">
+            <div class="stat">
+                <div class="label">{{ t('procedures') }}</div>
+                <div class="value">{{ total }}</div>
+            </div>
+            <div class="stat">
+                <div class="label">{{ t('steps') }}</div>
+                <div class="value">{{ total_steps }}</div>
+            </div>
+            <div class="stat">
+                <div class="label">{{ t('warnings') }}</div>
+                <div class="value">{{ total_warnings }}</div>
+            </div>
+        </section>
+
+        <section class="card">
+            <div class="card-header">
+                <h2>{{ t('procedures') }}</h2>
+                <a class="btn" href="/voice-to-procedure">🎙️ {{ t('new_procedure') }}</a>
+            </div>
+
+            {% if procedures %}
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>{{ t('title_col') }}</th>
+                            <th>{{ t('category_col') }}</th>
+                            <th>{{ t('created') }}</th>
+                            <th>{{ t('action') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in procedures %}
+                        <tr>
+                            <td>{{ p.procedure_id }}</td>
+                            <td>{{ p.title }}</td>
+                            <td>{{ p.category or "-" }}</td>
+                            <td>{{ p.created_at }}</td>
+                            <td><a class="link" href="/procedure/{{ p.procedure_id }}">{{ t('view') }}</a></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p class="muted">{{ t('no_procedures') }}</p>
+            {% endif %}
+        </section>
+    </main>
+
+</body>
+</html>

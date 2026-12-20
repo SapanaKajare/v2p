@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>New Procedure - Voice to Procedure</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: "Segoe UI", Arial, sans-serif;
+            background: #f4f6f9;
+            color: #222;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #111827;
+            color: #fff;
+            padding: 16px 28px;
+        }
+
+        .navbar .brand a {
+            color: #fff;
+            font-size: 22px;
+            font-weight: bold;
+            text-decoration: none;
+        }
+
+        .navbar nav a {
+            color: #e5e7eb;
+            text-decoration: none;
+            margin-left: 18px;
+            font-size: 15px;
+        }
+
+        .navbar nav a:hover { color: #60a5fa; }
+
+        .container {
+            flex: 1;
+            max-width: 900px;
+            width: 100%;
+            margin: 40px auto;
+            padding: 0 18px;
+        }
+
+        .card {
+            background: #fff;
+            padding: 32px;
+            border-radius: 12px;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.07);
+        }
+
+        .card h2 { margin-bottom: 18px; color: #111827; }
+
+        form {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        label {
+            font-weight: 600;
+            font-size: 14px;
+            color: #374151;
+        }
+
+        input, textarea {
+            padding: 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            font-size: 15px;
+            outline: none;
+            font-family: inherit;
+        }
+
+        input:focus, textarea:focus {
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37,99,235,0.15);
+        }
+
+        textarea { resize: vertical; min-height: 140px; }
+
+        .btn {
+            background: #2563eb;
+            color: #fff;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 8px;
+        }
+
+        .btn:hover { background: #1d4ed8; }
+
+        .alert {
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            font-size: 14px;
+        }
+
+        .alert.error {
+            background: #fee2e2;
+            color: #991b1b;
+            border: 1px solid #fca5a5;
+        }
+
+        .alert.success {
+            background: #dcfce7;
+            color: #166534;
+            border: 1px solid #86efac;
+        }
+    </style>
+</head>
+<body>
+
+    <header class="navbar">
+        <div class="brand"><a href="/">V2P</a></div>
+        <nav>
+            <a href="/dashboard">Dashboard</a>
+            <a href="/create">New Procedure</a>
+            <a href="/ai-assistant">AI Assistant</a>
+            <a href="/nlp-processor">NLP Processor</a>
+            <a href="/logout">Logout</a>
+        </nav>
+    </header>
+
+    <main class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert {{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <section class="card">
+            <h2>Create New Procedure</h2>
+            <form method="POST" action="/create">
+                <label>Title</label>
+                <input type="text" name="title" placeholder="e.g. Restart Server" required>
+
+                <label>Category</label>
+                <input type="text" name="category" placeholder="e.g. IT / Medical / Lab">
+
+                <label>Original Text (voice transcript or notes)</label>
+                <textarea name="original_text" rows="8"
+                    placeholder="Paste your voice transcript here. Example: First check the power cable. Warning: do not touch the wire. Then restart the machine."
+                    required></textarea>
+
+                <button class="btn" type="submit">Generate Procedure</button>
+            </form>
+        </section>
+    </main>
+
+</body>
+</html>

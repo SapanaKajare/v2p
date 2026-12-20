@@ -1,0 +1,974 @@
+import os
+import re
+import uuid
+import shutil
+import mysql.connector
+from flask import (
+    Flask, render_template, request, redirect,
+    url_for, flash, session, jsonify
+)
+from werkzeug.security import generate_password_hash, check_password_hash
+
+from config import Config
+
+app = Flask(__name__)
+app.config.from_object(Config)
+
+
+# ---------------- FFMPEG AUTO-DETECT ----------------
+FFMPEG_PATH = shutil.which("ffmpeg")
+if not FFMPEG_PATH:
+    base = os.path.expandvars(r"%LOCALAPPDATA%\Microsoft\WinGet\Packages")
+    if os.path.isdir(base):
+        for d in os.listdir(base):
+            if "ffmpeg" in d.lower():
+                for root, dirs, files in os.walk(os.path.join(base, d)):
+                    if "ffmpeg.exe" in files:
+                        FFMPEG_PATH = os.path.join(root, "ffmpeg.exe")
+                        break
+
+if FFMPEG_PATH:
+    os.environ["PATH"] += os.pathsep + os.path.dirname(FFMPEG_PATH)
+    try:
+        from pydub import AudioSegment
+        AudioSegment.converter = FFMPEG_PATH
+    except Exception:
+        pass
+
+
+def get_db_connection():
+    return mysql.connector.connect(**Config.DB_CONFIG)
+
+
+# ---------------- MULTI LANGUAGE ----------------
+TRANSLATIONS = {
+    "en": {
+        "app_name": "Voice to Procedure", "login": "Login", "register": "Register",
+        "logout": "Logout", "dashboard": "Dashboard", "admin_dashboard": "Admin Dashboard",
+        "speak": "Speak to Speak", "new_procedure": "New Procedure", "title": "Procedure Title",
+        "category": "Category", "transcript": "Voice Transcript", "generate": "Generate Procedure",
+        "back_dashboard": "Back to Dashboard", "welcome": "Welcome", "procedures": "Procedures",
+        "steps": "Steps", "warnings": "Warnings", "start_recording": "Start Voice Recording",
+        "stop_recording": "Stop Recording", "not_recording": "Not recording",
+        "recording": "Recording... speak now", "recording_stopped": "Recording stopped",
+        "email": "Email", "password": "Password", "name": "Full Name",
+        "create_account": "Create Account", "have_account": "Already have an account?",
+        "no_account": "New here?", "login_success": "Login successful.",
+        "invalid_login": "Invalid email or password.",
+        "registered": "Registration successful. Please login.",
+        "email_exists": "Email already registered.", "all_fields": "All fields are required.",
+        "result_title": "Procedure Result", "voice_transcript": "Voice Transcript",
+        "generated_procedure": "Generated Procedure", "keywords": "Key Topics (NLP Keywords)",
+        "no_warnings": "No warnings detected.",
+        "voice_success": "Voice converted to procedure successfully.",
+        "voice_required": "Title and voice transcript are required.",
+        "please_login": "Please login first.", "not_found": "Procedure not found.",
+        "view": "View", "action": "Action", "created": "Created",
+        "category_col": "Category", "title_col": "Title", "no_procedures": "No procedures yet.",
+        "total_users": "Total Users", "total_procedures": "Total Procedures",
+        "all_users": "All Users", "all_procedures": "All Procedures",
+        "role": "Role", "language": "Language", "access_denied": "Access denied.",
+    },
+    "hi": {
+        "app_name": "वॉइस टू प्रोसीजर", "login": "लॉगिन", "register": "रजिस्टर",
+        "logout": "लॉगआउट", "dashboard": "डैशबोर्ड", "admin_dashboard": "एडमिन डैशबोर्ड",
+        "speak": "बोलकर प्रोसीजर बनाएं", "new_procedure": "नया प्रोसीजर",
+        "title": "प्रोसीजर शीर्षक", "category": "श्रेणी", "transcript": "वॉइस ट्रांसक्रिप्ट",
+        "generate": "प्रोसीजर बनाएं", "back_dashboard": "डैशबोर्ड पर वापस",
+        "welcome": "स्वागत है", "procedures": "प्रोसीजर", "steps": "स्टेप्स",
+        "warnings": "चेतावनी", "start_recording": "वॉइस रिकॉर्डिंग शुरू करें",
+        "stop_recording": "रिकॉर्डिंग रोकें", "not_recording": "रिकॉर्डिंग नहीं हो रही",
+        "recording": "रिकॉर्डिंग... अब बोलें", "recording_stopped": "रिकॉर्डिंग बंद",
+        "email": "ईमेल", "password": "पासवर्ड", "name": "पूरा नाम",
+        "create_account": "खाता बनाएं", "have_account": "पहले से खाता है?",
+        "no_account": "नए हैं?", "login_success": "लॉगिन सफल।",
+        "invalid_login": "अमान्य ईमेल या पासवर्ड।",
+        "registered": "रजिस्ट्रेशन सफल। कृपया लॉगिन करें।",
+        "email_exists": "ईमेल पहले से रजिस्टर्ड है।", "all_fields": "सभी फ़ील्ड आवश्यक हैं।",
+        "result_title": "प्रोसीजर परिणाम", "voice_transcript": "वॉइस ट्रांसक्रिप्ट",
+        "generated_procedure": "जनरेट किया गया प्रोसीजर",
+        "keywords": "मुख्य विषय (NLP कीवर्ड)", "no_warnings": "कोई चेतावनी नहीं मिली।",
+        "voice_success": "वॉइस से प्रोसीजर सफलतापूर्वक बनाया गया।",
+        "voice_required": "शीर्षक और वॉइस ट्रांसक्रिप्ट आवश्यक हैं।",
+        "please_login": "कृपया पहले लॉगिन करें।", "not_found": "प्रोसीजर नहीं मिला।",
+        "view": "देखें", "action": "कार्रवाई", "created": "बनाया गया",
+        "category_col": "श्रेणी", "title_col": "शीर्षक", "no_procedures": "अभी कोई प्रोसीजर नहीं।",
+        "total_users": "कुल उपयोगकर्ता", "total_procedures": "कुल प्रोसीजर",
+        "all_users": "सभी उपयोगकर्ता", "all_procedures": "सभी प्रोसीजर",
+        "role": "भूमिका", "language": "भाषा", "access_denied": "पहुंच अस्वीकृत।",
+    },
+    "mr": {
+        "app_name": "व्हॉइस टू प्रोसिजर", "login": "लॉगिन", "register": "नोंदणी",
+        "logout": "लॉगआउट", "dashboard": "डॅशबोर्ड", "admin_dashboard": "अॅडमिन डॅशबोर्ड",
+        "speak": "बोलून प्रोसिजर बनवा", "new_procedure": "नवीन प्रोसिजर",
+        "title": "प्रोसिजर शीर्षक", "category": "श्रेणी", "transcript": "व्हॉइस ट्रान्स्क्रिप्ट",
+        "generate": "प्रोसिजर तयार करा", "back_dashboard": "डॅशबोर्डवर परत",
+        "welcome": "स्वागत आहे", "procedures": "प्रोसिजर", "steps": "स्टेप्स",
+        "warnings": "इशारे", "start_recording": "व्हॉइस रेकॉर्डिंग सुरू करा",
+        "stop_recording": "रेकॉर्डिंग थांबवा", "not_recording": "रेकॉर्डिंग नाही",
+        "recording": "रेकॉर्डिंग... आता बोला", "recording_stopped": "रेकॉर्डिंग थांबले",
+        "email": "ईमेल", "password": "पासवर्ड", "name": "पूर्ण नाव",
+        "create_account": "खाते तयार करा", "have_account": "आधीच खाते आहे?",
+        "no_account": "नवीन आहात?", "login_success": "लॉगिन यशस्वी.",
+        "invalid_login": "अवैध ईमेल किंवा पासवर्ड.",
+        "registered": "नोंदणी यशस्वी. कृपया लॉगिन करा.",
+        "email_exists": "ईमेल आधीच नोंदणीकृत आहे.",
+        "all_fields": "सर्व फील्ड आवश्यक आहेत.",
+        "result_title": "प्रोसिजर निकाल", "voice_transcript": "व्हॉइस ट्रान्स्क्रिप्ट",
+        "generated_procedure": "तयार केलेले प्रोसिजर",
+        "keywords": "मुख्य विषय (NLP कीवर्ड)", "no_warnings": "कोणतेही इशारे आढळले नाहीत.",
+        "voice_success": "व्हॉइस प्रोसिजरमध्ये यशस्वीरित्या रूपांतरित.",
+        "voice_required": "शीर्षक आणि व्हॉइस ट्रान्स्क्रिप्ट आवश्यक.",
+        "please_login": "कृपया आधी लॉगिन करा.",
+        "not_found": "प्रोसिजर सापडले नाही.", "view": "पहा", "action": "क्रिया",
+        "created": "तयार केले", "category_col": "श्रेणी", "title_col": "शीर्षक",
+        "no_procedures": "अद्याप प्रोसिजर नाहीत.", "total_users": "एकूण वापरकर्ते",
+        "total_procedures": "एकूण प्रोसिजर", "all_users": "सर्व वापरकर्ते",
+        "all_procedures": "सर्व प्रोसिजर", "role": "भूमिका", "language": "भाषा",
+        "access_denied": "प्रवेश नाकारला.",
+    },
+    "es": {
+        "app_name": "Voz a Procedimiento", "login": "Iniciar sesión",
+        "register": "Registrarse", "logout": "Cerrar sesión", "dashboard": "Panel",
+        "admin_dashboard": "Panel de Administrador", "speak": "Hablar para Procedimiento",
+        "new_procedure": "Nuevo Procedimiento", "title": "Título del Procedimiento",
+        "category": "Categoría", "transcript": "Transcripción de Voz",
+        "generate": "Generar Procedimiento", "back_dashboard": "Volver al Panel",
+        "welcome": "Bienvenido", "procedures": "Procedimientos", "steps": "Pasos",
+        "warnings": "Advertencias", "start_recording": "Iniciar Grabación",
+        "stop_recording": "Detener Grabación", "not_recording": "No grabando",
+        "recording": "Grabando... hable ahora", "recording_stopped": "Grabación detenida",
+        "email": "Correo", "password": "Contraseña", "name": "Nombre Completo",
+        "create_account": "Crear Cuenta", "have_account": "¿Ya tienes cuenta?",
+        "no_account": "¿Nuevo aquí?", "login_success": "Inicio de sesión exitoso.",
+        "invalid_login": "Correo o contraseña inválidos.",
+        "registered": "Registro exitoso. Por favor inicie sesión.",
+        "email_exists": "Correo ya registrado.",
+        "all_fields": "Todos los campos son obligatorios.",
+        "result_title": "Resultado del Procedimiento",
+        "voice_transcript": "Transcripción de Voz",
+        "generated_procedure": "Procedimiento Generado",
+        "keywords": "Temas Clave (Palabras NLP)",
+        "no_warnings": "No se detectaron advertencias.",
+        "voice_success": "Voz convertida a procedimiento exitosamente.",
+        "voice_required": "Título y transcripción requeridos.",
+        "please_login": "Por favor inicie sesión primero.",
+        "not_found": "Procedimiento no encontrado.", "view": "Ver", "action": "Acción",
+        "created": "Creado", "category_col": "Categoría", "title_col": "Título",
+        "no_procedures": "Aún no hay procedimientos.", "total_users": "Total de Usuarios",
+        "total_procedures": "Total de Procedimientos", "all_users": "Todos los Usuarios",
+        "all_procedures": "Todos los Procedimientos", "role": "Rol", "language": "Idioma",
+        "access_denied": "Acceso denegado.",
+    },
+    "fr": {
+        "app_name": "Voix en Procédure", "login": "Connexion", "register": "S'inscrire",
+        "logout": "Déconnexion", "dashboard": "Tableau de bord",
+        "admin_dashboard": "Tableau de bord Admin", "speak": "Parler pour Procédure",
+        "new_procedure": "Nouvelle Procédure", "title": "Titre de la Procédure",
+        "category": "Catégorie", "transcript": "Transcription Vocale",
+        "generate": "Générer la Procédure", "back_dashboard": "Retour au Tableau de bord",
+        "welcome": "Bienvenue", "procedures": "Procédures", "steps": "Étapes",
+        "warnings": "Avertissements", "start_recording": "Démarrer l'enregistrement",
+        "stop_recording": "Arrêter l'enregistrement", "not_recording": "Pas d'enregistrement",
+        "recording": "Enregistrement... parlez maintenant",
+        "recording_stopped": "Enregistrement arrêté", "email": "Email",
+        "password": "Mot de passe", "name": "Nom Complet", "create_account": "Créer un Compte",
+        "have_account": "Vous avez déjà un compte?", "no_account": "Nouveau ici?",
+        "login_success": "Connexion réussie.", "invalid_login": "Email ou mot de passe invalide.",
+        "registered": "Inscription réussie. Veuillez vous connecter.",
+        "email_exists": "Email déjà enregistré.", "all_fields": "Tous les champs sont requis.",
+        "result_title": "Résultat de la Procédure",
+        "voice_transcript": "Transcription Vocale", "generated_procedure": "Procédure Générée",
+        "keywords": "Sujets Clés (Mots-clés NLP)",
+        "no_warnings": "Aucun avertissement détecté.",
+        "voice_success": "Voix convertie en procédure avec succès.",
+        "voice_required": "Titre et transcription requis.",
+        "please_login": "Veuillez vous connecter d'abord.",
+        "not_found": "Procédure introuvable.", "view": "Voir", "action": "Action",
+        "created": "Créé", "category_col": "Catégorie", "title_col": "Titre",
+        "no_procedures": "Aucune procédure pour le moment.", "total_users": "Total Utilisateurs",
+        "total_procedures": "Total Procédures", "all_users": "Tous les Utilisateurs",
+        "all_procedures": "Toutes les Procédures", "role": "Rôle", "language": "Langue",
+        "access_denied": "Accès refusé.",
+    },
+}
+
+
+def get_lang():
+    return session.get("language", "en")
+
+
+def t(key):
+    lang = get_lang()
+    return TRANSLATIONS.get(lang, TRANSLATIONS["en"]).get(key, key)
+
+
+@app.context_processor
+def inject_t():
+    return {"t": t, "current_lang": get_lang(), "available_langs": ["en", "hi", "mr", "es", "fr"]}
+
+
+# ---------------- AI / NLP (SMART SPLITTER) ----------------
+
+WARNING_KEYWORDS = [
+    "warning", "caution", "careful", "danger", "risk",
+    "avoid", "do not", "never", "important", "alert",
+    "चेतावनी", "सावधान", "खतरा", "इशारा", "सूचना"
+]
+
+CHECK_KEYWORDS = [
+    "check", "verify", "ensure", "confirm", "validate",
+    "test", "inspect", "review",
+    "तपासा", "खात्री करा"
+]
+
+ACTION_KEYWORDS = [
+    "open", "close", "start", "stop", "restart", "connect",
+    "disconnect", "press", "click", "insert", "remove",
+    "clean", "replace", "turn on", "turn off", "switch",
+    "upload", "download", "install", "configure", "setup",
+    "create", "build", "launch", "enable", "disable",
+    "display", "promote", "attract", "use",
+    "उघडा", "बंद", "सुरू", "थांबवा"
+]
+
+
+def nlp_split_sentences(text):
+    text = (text or "").strip()
+    if not text:
+        return []
+
+    parts = re.split(r"(?<=[.!?।])\s+|\n+", text)
+
+    connectors = [
+        " first ", " then ", " next ", " after that ", " after ", " finally ",
+        " also ", " second ", " third ", " fourth ", " fifth ",
+        " and then ", " now ", " step ", " so ", " moreover ", " lastly ",
+        " चेतावनी ", " पहले ", " फिर ", " उसके बाद ", " अंत में ",
+        " आता ", " पुढे ", " नंतर ", " शेवटी "
+    ]
+
+    final_parts = []
+    for p in parts:
+        p = p.strip()
+        if not p:
+            continue
+
+        low = " " + p.lower() + " "
+        idx_candidates = []
+        for c in connectors:
+            start = 0
+            while True:
+                i = low.find(c, start)
+                if i == -1:
+                    break
+                idx_candidates.append(i)
+                start = i + len(c)
+
+        if idx_candidates:
+            idx_candidates = sorted(set(idx_candidates))
+            prev = 0
+            for i in idx_candidates:
+                chunk = p[prev:i].strip()
+                if chunk:
+                    final_parts.append(chunk)
+                prev = i
+            tail = p[prev:].strip()
+            if tail:
+                final_parts.append(tail)
+        else:
+            final_parts.append(p)
+
+    soft_breaks = [
+        " used to ", " to communicate ", " promote ", " increase ",
+        " improve ", " collect ", " send ", " sending ", " means ",
+        " pressed by ", " attract ", " contain ", " containing ",
+        " based on ", " including ", " such as ", " for example ",
+        " because ", " while ", " when ", " that ", " which ",
+        " and ", " or ", " but "
+    ]
+
+    result = []
+
+    for chunk in final_parts:
+        chunk = chunk.strip(" ,.-")
+        if not chunk:
+            continue
+
+        if len(chunk) <= 70:
+            result.append(chunk)
+            continue
+
+        low = " " + chunk.lower() + " "
+        positions = []
+
+        for kw in ACTION_KEYWORDS:
+            kw_sp = " " + kw + " "
+            start = 0
+            while True:
+                i = low.find(kw_sp, start)
+                if i == -1:
+                    break
+                positions.append(i)
+                start = i + len(kw_sp)
+
+        for kw in soft_breaks:
+            start = 0
+            while True:
+                i = low.find(kw, start)
+                if i == -1:
+                    break
+                positions.append(i)
+                start = i + len(kw)
+
+        positions = sorted(set(positions))
+
+        if positions:
+            prev = 0
+            for i in positions:
+                seg = chunk[prev:i].strip(" ,.-")
+                if len(seg) >= 3:
+                    result.append(seg)
+                prev = i
+            tail = chunk[prev:].strip(" ,.-")
+            if len(tail) >= 3:
+                result.append(tail)
+        else:
+            words = chunk.split()
+            current = []
+            for w in words:
+                current.append(w)
+                if len(" ".join(current)) >= 70:
+                    result.append(" ".join(current))
+                    current = []
+            if current:
+                result.append(" ".join(current))
+
+    cleaned = []
+    for p in result:
+        p = p.strip(" ,.-")
+        if len(p) < 3:
+            continue
+        if cleaned and len(p) < 20:
+            cleaned[-1] = cleaned[-1] + " " + p
+        else:
+            cleaned.append(p)
+
+    return cleaned
+
+
+def nlp_classify(sentence):
+    lower = sentence.lower()
+
+    if any(w in lower for w in WARNING_KEYWORDS):
+        return "warning"
+
+    if any(w in lower for w in CHECK_KEYWORDS):
+        return "check"
+
+    first_words = " ".join(lower.split()[:3])
+    if any(w in first_words for w in ACTION_KEYWORDS):
+        return "action"
+
+    return "normal"
+
+
+def nlp_extract_keywords(text):
+    words = re.findall(r"[\w\u0900-\u097F]{3,}", text.lower())
+    stop = {"this", "that", "with", "from", "then", "will", "have",
+            "your", "into", "after", "before", "should", "must",
+            "first", "next", "last", "आणि", "हे", "ते"}
+    freq = {}
+    for w in words:
+        if w in stop:
+            continue
+        freq[w] = freq.get(w, 0) + 1
+    ranked = sorted(freq.items(), key=lambda x: -x[1])
+    return [w for w, _ in ranked[:10]]
+
+
+def generate_procedure(original_text):
+    text = (original_text or "").strip()
+    if not text:
+        return "", [], [], []
+
+    sentences = nlp_split_sentences(text)
+
+    steps = []
+    warnings = []
+    step_no = 1
+
+    for s in sentences:
+        stype = nlp_classify(s)
+        if stype == "warning":
+            warnings.append(s)
+        steps.append({
+            "step_number": step_no,
+            "description": s,
+            "step_type": stype
+        })
+        step_no += 1
+
+    lines = []
+    for s in steps:
+        if s["step_type"] == "warning":
+            lines.append(f"⚠️ WARNING: {s['description']}")
+        elif s["step_type"] == "check":
+            lines.append(f"{s['step_number']}. [CHECK] {s['description']}")
+        elif s["step_type"] == "action":
+            lines.append(f"{s['step_number']}. [ACTION] {s['description']}")
+        else:
+            lines.append(f"{s['step_number']}. {s['description']}")
+
+    if warnings:
+        lines.append("")
+        lines.append("Warnings:")
+        for w in warnings:
+            lines.append(f" - {w}")
+
+    keywords = nlp_extract_keywords(text)
+    return "\n".join(lines), steps, warnings, keywords
+
+
+# ---------------- AUTH HELPERS ----------------
+def login_required(fn):
+    from functools import wraps
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
+        if "user_id" not in session:
+            flash(t("please_login"), "error")
+            return redirect(url_for("login"))
+        return fn(*args, **kwargs)
+    return wrapper
+
+
+def admin_required(fn):
+    from functools import wraps
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
+        if "user_id" not in session:
+            flash(t("please_login"), "error")
+            return redirect(url_for("login"))
+        if session.get("user_role") != "admin":
+            flash(t("access_denied"), "error")
+            return redirect(url_for("dashboard"))
+        return fn(*args, **kwargs)
+    return wrapper
+
+
+# ---------------- BACKEND TRANSCRIBE (NOISE-REJECTED) ----------------
+def transcribe_audio_file(path, lang="en"):
+    import speech_recognition as sr
+    from pydub import AudioSegment
+    from pydub.silence import detect_leading_silence
+
+    try:
+        sound = AudioSegment.from_file(path)
+
+        # 1) Trim leading / trailing silence
+        start_trim = detect_leading_silence(sound, silence_threshold=-45.0, chunk_size=10)
+        end_trim = detect_leading_silence(sound.reverse(), silence_threshold=-45.0, chunk_size=10)
+        duration = len(sound)
+        trimmed = sound[start_trim:duration - end_trim] if duration - end_trim > start_trim else sound
+
+        # 2) Voice band filter — removes fan rumble (<350 Hz) and hiss (>3000 Hz)
+        filtered = trimmed.high_pass_filter(350).low_pass_filter(3000)
+
+        # 3) Reject if too quiet / mostly noise
+        if filtered.dBFS < -45:
+            raise Exception("Too quiet or mostly background noise. Move closer to mic and speak louder.")
+
+        # 4) Boost voice
+        filtered = filtered.apply_gain(+8)
+
+        cleaned = path.replace(".wav", "_clean.wav")
+        filtered.export(cleaned, format="wav")
+        path = cleaned
+
+    except Exception as e:
+        print("Audio clean failed:", e)
+
+    recognizer = sr.Recognizer()
+    recognizer.energy_threshold = 500
+    recognizer.dynamic_energy_threshold = True
+    recognizer.pause_threshold = 0.5
+
+    with sr.AudioFile(path) as source:
+        audio = recognizer.record(source)
+
+    lang_map = {
+        "en": "en-US",
+        "hi": "hi-IN",
+        "mr": "mr-IN",
+        "es": "es-ES",
+        "fr": "fr-FR"
+    }
+    language = lang_map.get(lang, "en-US")
+
+    try:
+        return recognizer.recognize_google(audio, language=language)
+    except sr.UnknownValueError:
+        raise Exception("Speech unclear or too much background noise. Use headset mic or move closer.")
+    except sr.RequestError as e:
+        raise Exception(f"Google Speech API unreachable: {e}")
+
+
+# ---------------- AJAX TRANSCRIBE ROUTE ----------------
+
+@app.route("/transcribe", methods=["POST"])
+@login_required
+def transcribe_route():
+    try:
+        if "audio" not in request.files:
+            return jsonify({"error": "No audio file uploaded"}), 400
+
+        audio_file = request.files["audio"]
+        if not audio_file or audio_file.filename == "":
+            return jsonify({"error": "Empty audio file"}), 400
+
+        upload_dir = os.path.join(os.getcwd(), "generated_pdfs")
+        os.makedirs(upload_dir, exist_ok=True)
+
+        raw_path = os.path.join(upload_dir, f"voice_{uuid.uuid4().hex}.webm")
+        audio_file.save(raw_path)
+
+        if os.path.getsize(raw_path) < 6000:
+            return jsonify({"error": "Recording too short. Speak at least 3 seconds."}), 400
+
+        wav_path = raw_path.replace(".webm", ".wav")
+
+        try:
+            from pydub import AudioSegment
+            if FFMPEG_PATH:
+                AudioSegment.converter = FFMPEG_PATH
+            AudioSegment.from_file(raw_path).export(wav_path, format="wav")
+        except Exception as e:
+            return jsonify({"error": f"FFmpeg conversion failed: {e}"}), 500
+
+        text = transcribe_audio_file(wav_path, lang=get_lang())
+
+        for p in [raw_path, wav_path]:
+            if os.path.exists(p):
+                os.remove(p)
+
+        return jsonify({"transcript": text})
+
+    except Exception as e:
+        print("Transcribe error:", e)
+        return jsonify({"error": str(e)}), 500
+
+
+# ---------------- ROUTES ----------------
+
+@app.route("/")
+def index():
+    session.clear()
+    return redirect(url_for("login"))
+
+
+@app.route("/health")
+def health():
+    try:
+        conn = get_db_connection()
+        conn.close()
+        return {"status": "ok", "database": "connected"}
+    except Exception as e:
+        return {"status": "error", "message": str(e)}, 500
+
+
+@app.route("/set-language/<lang>")
+def set_language(lang):
+    if lang in TRANSLATIONS:
+        session["language"] = lang
+    return redirect(request.referrer or url_for("dashboard"))
+
+
+@app.route("/register", methods=["GET", "POST"])
+def register():
+    if request.method == "POST":
+        name = request.form.get("name", "").strip()
+        email = request.form.get("email", "").strip().lower()
+        password = request.form.get("password", "")
+
+        if not name or not email or not password:
+            flash(t("all_fields"), "error")
+            return redirect(url_for("register"))
+
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+
+        cursor.execute("SELECT user_id FROM users WHERE email = %s", (email,))
+        if cursor.fetchone():
+            cursor.close()
+            conn.close()
+            flash(t("email_exists"), "error")
+            return redirect(url_for("register"))
+
+        password_hash = generate_password_hash(password)
+        cursor.execute(
+            "INSERT INTO users (name, email, password, role, language) VALUES (%s, %s, %s, %s, %s)",
+            (name, email, password_hash, "user", get_lang())
+        )
+        conn.commit()
+        cursor.close()
+        conn.close()
+
+        flash(t("registered"), "success")
+        return redirect(url_for("login"))
+
+    return render_template("register.html")
+
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    if request.method == "POST":
+        email = request.form.get("email", "").strip().lower()
+        password = request.form.get("password", "")
+
+        if email == Config.ADMIN_EMAIL and password == Config.ADMIN_PASSWORD:
+            session["user_id"] = 0
+            session["user_name"] = "Administrator"
+            session["user_role"] = "admin"
+            flash(t("login_success"), "success")
+            return redirect(url_for("admin_dashboard"))
+
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute("SELECT * FROM users WHERE email = %s", (email,))
+        user = cursor.fetchone()
+        cursor.close()
+        conn.close()
+
+        if user and check_password_hash(user["password"], password):
+            session["user_id"] = user["user_id"]
+            session["user_name"] = user["name"]
+            session["user_role"] = user.get("role", "user")
+            if user.get("language"):
+                session["language"] = user["language"]
+            flash(t("login_success"), "success")
+
+            if session["user_role"] == "admin":
+                return redirect(url_for("admin_dashboard"))
+            return redirect(url_for("dashboard"))
+
+        flash(t("invalid_login"), "error")
+        return redirect(url_for("login"))
+
+    return render_template("login.html")
+
+
+@app.route("/logout")
+def logout():
+    session.clear()
+    return redirect(url_for("login"))
+
+
+@app.route("/dashboard")
+@login_required
+def dashboard():
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+
+    cursor.execute(
+        "SELECT procedure_id, title, category, created_at FROM procedures "
+        "WHERE user_id = %s ORDER BY created_at DESC",
+        (session["user_id"],)
+    )
+    procedures = cursor.fetchall()
+
+    cursor.execute(
+        "SELECT COUNT(*) AS total FROM procedures WHERE user_id = %s",
+        (session["user_id"],)
+    )
+    total = cursor.fetchone()["total"]
+
+    cursor.execute(
+        "SELECT COUNT(*) AS total FROM procedure_steps "
+        "WHERE procedure_id IN (SELECT procedure_id FROM procedures WHERE user_id = %s)",
+        (session["user_id"],)
+    )
+    total_steps = cursor.fetchone()["total"]
+
+    cursor.execute(
+        "SELECT COUNT(*) AS total FROM procedure_warnings "
+        "WHERE procedure_id IN (SELECT procedure_id FROM procedures WHERE user_id = %s)",
+        (session["user_id"],)
+    )
+    total_warnings = cursor.fetchone()["total"]
+
+    cursor.close()
+    conn.close()
+
+    return render_template(
+        "dashboard.html",
+        procedures=procedures,
+        total=total,
+        total_steps=total_steps,
+        total_warnings=total_warnings
+    )
+
+
+@app.route("/admin")
+@admin_required
+def admin_dashboard():
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+
+    cursor.execute("SELECT user_id, name, email, role, language, created_at FROM users ORDER BY created_at DESC")
+    users = cursor.fetchall()
+
+    cursor.execute("SELECT COUNT(*) AS total FROM users")
+    total_users = cursor.fetchone()["total"]
+
+    cursor.execute("SELECT COUNT(*) AS total FROM procedures")
+    total_procedures = cursor.fetchone()["total"]
+
+    cursor.execute(
+        "SELECT p.procedure_id, p.title, p.category, p.created_at, u.name AS user_name "
+        "FROM procedures p JOIN users u ON p.user_id = u.user_id "
+        "ORDER BY p.created_at DESC LIMIT 20"
+    )
+    procedures = cursor.fetchall()
+
+    cursor.close()
+    conn.close()
+
+    return render_template(
+        "admin_dashboard.html",
+        users=users,
+        procedures=procedures,
+        total_users=total_users,
+        total_procedures=total_procedures
+    )
+
+
+# ---------------- VOICE → PROCEDURE ----------------
+
+@app.route("/voice-to-procedure", methods=["GET", "POST"])
+@login_required
+def voice_to_procedure():
+    if request.method == "POST":
+        title = request.form.get("title", "").strip()
+        category = request.form.get("category", "").strip()
+        transcript = request.form.get("transcript", "").strip()
+
+        if not transcript and "audio" in request.files:
+            audio_file = request.files["audio"]
+            if audio_file and audio_file.filename != "":
+                try:
+                    upload_dir = os.path.join(os.getcwd(), "generated_pdfs")
+                    os.makedirs(upload_dir, exist_ok=True)
+
+                    raw_path = os.path.join(upload_dir, f"voice_{uuid.uuid4().hex}.webm")
+                    audio_file.save(raw_path)
+
+                    wav_path = raw_path.replace(".webm", ".wav")
+
+                    try:
+                        from pydub import AudioSegment
+                        if FFMPEG_PATH:
+                            AudioSegment.converter = FFMPEG_PATH
+                        AudioSegment.from_file(raw_path).export(wav_path, format="wav")
+                    except Exception as e:
+                        raise Exception("FFmpeg conversion failed. Check FFmpeg PATH. Error: " + str(e))
+
+                    transcript = transcribe_audio_file(wav_path, lang=get_lang())
+
+                    for p in [raw_path, wav_path]:
+                        if os.path.exists(p):
+                            os.remove(p)
+
+                except Exception as e:
+                    flash(f"Audio transcription failed: {e}", "error")
+                    return redirect(url_for("voice_to_procedure"))
+
+        if not title or not transcript:
+            flash(t("voice_required"), "error")
+            return redirect(url_for("voice_to_procedure"))
+
+        generated_text, steps, warnings, keywords = generate_procedure(transcript)
+
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+
+        cursor.execute(
+            "INSERT INTO procedures (user_id, title, category, original_text, generated_text) "
+            "VALUES (%s, %s, %s, %s, %s)",
+            (session["user_id"], title, category, transcript, generated_text)
+        )
+        procedure_id = cursor.lastrowid
+
+        for s in steps:
+            cursor.execute(
+                "INSERT INTO procedure_steps (procedure_id, step_number, description, step_type) "
+                "VALUES (%s, %s, %s, %s)",
+                (procedure_id, s["step_number"], s["description"], s["step_type"])
+            )
+
+        for w in warnings:
+            cursor.execute(
+                "INSERT INTO procedure_warnings (procedure_id, warning_text) "
+                "VALUES (%s, %s)",
+                (procedure_id, w)
+            )
+
+        conn.commit()
+        cursor.close()
+        conn.close()
+
+        flash(t("voice_success"), "success")
+        return redirect(url_for("procedure_result", procedure_id=procedure_id))
+
+    return render_template("voice_to_procedure.html")
+
+
+@app.route("/create", methods=["GET", "POST"])
+def create_alias():
+    return voice_to_procedure()
+
+
+@app.route("/procedure/<int:procedure_id>/result")
+@login_required
+def procedure_result(procedure_id):
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+
+    cursor.execute(
+        "SELECT * FROM procedures WHERE procedure_id = %s AND user_id = %s",
+        (procedure_id, session["user_id"])
+    )
+    procedure = cursor.fetchone()
+
+    if not procedure:
+        cursor.close()
+        conn.close()
+        flash(t("not_found"), "error")
+        return redirect(url_for("dashboard"))
+
+    cursor.execute(
+        "SELECT * FROM procedure_steps WHERE procedure_id = %s ORDER BY step_number",
+        (procedure_id,)
+    )
+    steps = cursor.fetchall()
+
+    cursor.execute(
+        "SELECT * FROM procedure_warnings WHERE procedure_id = %s",
+        (procedure_id,)
+    )
+    warnings = cursor.fetchall()
+
+    cursor.close()
+    conn.close()
+
+    keywords = nlp_extract_keywords(procedure["original_text"] or "")
+
+    return render_template(
+        "procedure_result.html",
+        procedure=procedure,
+        steps=steps,
+        warnings=warnings,
+        keywords=keywords
+    )
+
+
+@app.route("/procedure/<int:procedure_id>")
+@login_required
+def view_procedure(procedure_id):
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+
+    cursor.execute(
+        "SELECT * FROM procedures WHERE procedure_id = %s AND user_id = %s",
+        (procedure_id, session["user_id"])
+    )
+    procedure = cursor.fetchone()
+
+    if not procedure:
+        cursor.close()
+        conn.close()
+        flash(t("not_found"), "error")
+        return redirect(url_for("dashboard"))
+
+    cursor.execute(
+        "SELECT * FROM procedure_steps WHERE procedure_id = %s ORDER BY step_number",
+        (procedure_id,)
+    )
+    steps = cursor.fetchall()
+
+    cursor.execute(
+        "SELECT * FROM procedure_warnings WHERE procedure_id = %s",
+        (procedure_id,)
+    )
+    warnings = cursor.fetchall()
+
+    cursor.close()
+    conn.close()
+
+    return render_template(
+        "view_procedure.html",
+        procedure=procedure,
+        steps=steps,
+        warnings=warnings
+    )
+
+
+# ---------------- INIT DB (TEMPORARY) ----------------
+@app.route("/init-db")
+def init_db():
+    conn = get_db_connection()
+    cursor = conn.cursor()
+
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS users (
+        user_id INT AUTO_INCREMENT PRIMARY KEY,
+        name VARCHAR(100) NOT NULL,
+        email VARCHAR(150) UNIQUE NOT NULL,
+        password VARCHAR(255) NOT NULL,
+        role VARCHAR(20) DEFAULT 'user',
+        language VARCHAR(10) DEFAULT 'en',
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+    """)
+
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS procedures (
+        procedure_id INT AUTO_INCREMENT PRIMARY KEY,
+        user_id INT NOT NULL,
+        title VARCHAR(200) NOT NULL,
+        category VARCHAR(100),
+        original_text TEXT NOT NULL,
+        generated_text TEXT,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+    )
+    """)
+
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS procedure_steps (
+        step_id INT AUTO_INCREMENT PRIMARY KEY,
+        procedure_id INT NOT NULL,
+        step_number INT NOT NULL,
+        description TEXT NOT NULL,
+        step_type VARCHAR(30) DEFAULT 'normal',
+        FOREIGN KEY (procedure_id) REFERENCES procedures(procedure_id) ON DELETE CASCADE
+    )
+    """)
+
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS procedure_warnings (
+        warning_id INT AUTO_INCREMENT PRIMARY KEY,
+        procedure_id INT NOT NULL,
+        warning_text TEXT NOT NULL,
+        FOREIGN KEY (procedure_id) REFERENCES procedures(procedure_id) ON DELETE CASCADE
+    )
+    """)
+
+    conn.commit()
+    cursor.close()
+    conn.close()
+    return "Database tables created successfully!"
+
+
+if __name__ == "__main__":
+    port = int(os.environ.get("PORT", 5000))
+    app.run(debug=False, host="0.0.0.0", port=port)

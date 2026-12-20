@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Assistant - Voice to Procedure</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: "Segoe UI", Arial, sans-serif;
+            background: #0f172a;
+            color: #e2e8f0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #020617;
+            padding: 16px 28px;
+            border-bottom: 1px solid #1e293b;
+        }
+
+        .navbar .brand a {
+            color: #fff;
+            font-size: 22px;
+            font-weight: bold;
+            text-decoration: none;
+        }
+
+        .navbar nav a {
+            color: #cbd5e1;
+            text-decoration: none;
+            margin-left: 18px;
+            font-size: 15px;
+        }
+
+        .navbar nav a:hover { color: #38bdf8; }
+
+        .container {
+            flex: 1;
+            max-width: 900px;
+            width: 100%;
+            margin: 40px auto;
+            padding: 0 18px;
+        }
+
+        .card {
+            background: #1e293b;
+            padding: 32px;
+            border-radius: 14px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+            border: 1px solid #334155;
+        }
+
+        .card h2 {
+            margin-bottom: 10px;
+            color: #f8fafc;
+        }
+
+        .card p.sub {
+            color: #94a3b8;
+            margin-bottom: 22px;
+        }
+
+        .ai-badge {
+            display: inline-block;
+            background: linear-gradient(90deg, #38bdf8, #818cf8);
+            color: #020617;
+            padding: 4px 12px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px;
+            margin-top: 18px;
+        }
+
+        .box {
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 10px;
+            padding: 18px;
+        }
+
+        .box h4 {
+            color: #38bdf8;
+            margin-bottom: 8px;
+            font-size: 15px;
+        }
+
+        .box p {
+            color: #cbd5e1;
+            font-size: 14px;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 14px;
+            border-radius: 10px;
+            border: 1px solid #334155;
+            background: #0f172a;
+            color: #e2e8f0;
+            font-size: 15px;
+            font-family: inherit;
+            resize: vertical;
+            min-height: 140px;
+            outline: none;
+        }
+
+        textarea:focus {
+            border-color: #38bdf8;
+            box-shadow: 0 0 0 3px rgba(56,189,248,0.15);
+        }
+
+        .btn {
+            background: linear-gradient(90deg, #38bdf8, #818cf8);
+            color: #020617;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 10px;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 14px;
+            font-size: 15px;
+        }
+
+        .btn:hover { opacity: 0.9; }
+
+        .btn.secondary {
+            background: #334155;
+            color: #e2e8f0;
+            margin-left: 8px;
+        }
+
+        @media (max-width: 700px) {
+            .grid { grid-template-columns: 1fr; }
+            .navbar { flex-direction: column; gap: 10px; }
+        }
+    </style>
+</head>
+<body>
+
+    <header class="navbar">
+        <div class="brand"><a href="/">V2P</a></div>
+        <nav>
+            <a href="/dashboard">Dashboard</a>
+            <a href="/create">New Procedure</a>
+            <a href="/ai-assistant">AI Assistant</a>
+            <a href="/nlp-processor">NLP Processor</a>
+            <a href="/logout">Logout</a>
+        </nav>
+    </header>
+
+    <main class="container">
+        <section class="card">
+            <span class="ai-badge">AI POWERED</span>
+            <h2>AI Assistant</h2>
+            <p class="sub">Paste any messy text or voice transcript. The AI Assistant will help you understand structure, warnings, and key actions.</p>
+
+            <textarea placeholder="Example: First check the power cable. Warning: do not touch the wire. Then restart the machine."></textarea>
+
+            <button class="btn" type="button">Analyze with AI</button>
+            <a class="btn secondary" href="/create">Go to Procedure Builder</a>
+
+            <div class="grid">
+                <div class="box">
+                    <h4>Smart Step Detection</h4>
+                    <p>Automatically splits paragraphs into numbered steps based on sentence boundaries.</p>
+                </div>
+                <div class="box">
+                    <h4>Warning Intelligence</h4>
+                    <p>Detects danger words like "warning", "do not", "never", "risk", and flags them.</p>
+                </div>
+                <div class="box">
+                    <h4>Action Recognition</h4>
+                    <p>Identifies action verbs like open, close, restart, verify, connect, and more.</p>
+                </div>
+                <div class="box">
+                    <h4>Keyword Extraction</h4>
+                    <p>Finds the most important terms in your text for quick review.</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+</body>
+</html>

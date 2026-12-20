@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="{{ current_lang }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ t('speak') }} - {{ t('app_name') }}</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: "Segoe UI", Arial, sans-serif;
+            background: #0b0f19; color: #e5e7eb; min-height: 100vh;
+            display: flex; flex-direction: column;
+        }
+        .navbar {
+            display: flex; justify-content: space-between; align-items: center;
+            background: #05070d; padding: 16px 32px; border-bottom: 1px solid #1f2937;
+        }
+        .navbar .brand a { color: #fff; font-size: 22px; font-weight: 800; text-decoration: none; }
+        .navbar nav { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+        .navbar nav a { color: #9ca3af; text-decoration: none; font-size: 15px; }
+        .navbar nav a:hover { color: #60a5fa; }
+
+        .lang-select {
+            background: #0b0f19; color: #e5e7eb; border: 1px solid #374151;
+            border-radius: 8px; padding: 6px 10px; font-size: 13px;
+        }
+
+        .container { flex: 1; max-width: 900px; width: 100%; margin: 40px auto; padding: 0 20px; }
+
+        .card {
+            background: #111827; padding: 34px; border-radius: 16px;
+            border: 1px solid #1f2937; box-shadow: 0 20px 50px rgba(0,0,0,0.35);
+        }
+
+        .card h2 { margin-bottom: 8px; color: #f9fafb; font-size: 24px; }
+        .card p.sub { color: #9ca3af; margin-bottom: 22px; font-size: 15px; }
+
+        form { display: flex; flex-direction: column; gap: 14px; }
+
+        label {
+            font-weight: 600; font-size: 13px; color: #cbd5e1;
+            text-transform: uppercase; letter-spacing: 0.5px;
+        }
+
+        input, textarea, select {
+            padding: 13px; border: 1px solid #374151; border-radius: 10px;
+            font-size: 15px; outline: none; font-family: inherit;
+            background: #0b0f19; color: #e5e7eb;
+        }
+
+        input:focus, textarea:focus, select:focus {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59,130,246,0.25);
+        }
+
+        textarea { resize: vertical; min-height: 170px; }
+
+        .voice-box {
+            background: #0b0f19; border: 1px dashed #374151;
+            border-radius: 12px; padding: 20px;
+            display: flex; flex-direction: column; gap: 12px;
+        }
+
+        .voice-controls { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+
+        .mic-btn {
+            background: #dc2626; color: #fff; padding: 13px 20px;
+            border: none; border-radius: 10px; font-weight: 700;
+            cursor: pointer; font-size: 15px;
+        }
+        .mic-btn:hover { background: #b91c1c; }
+        .mic-btn.recording { background: #7f1d1d; animation: pulse 1.2s infinite; }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(220,38,38,0.7); }
+            70% { box-shadow: 0 0 0 12px rgba(220,38,38,0); }
+            100% { box-shadow: 0 0 0 0 rgba(220,38,38,0); }
+        }
+
+        .status-text { font-size: 14px; color: #9ca3af; }
+
+        .btn {
+            background: #2563eb; color: #fff; padding: 14px 22px;
+            border: none; border-radius: 10px; font-size: 15px;
+            font-weight: 700; cursor: pointer; margin-top: 6px;
+        }
+        .btn:hover { background: #1d4ed8; }
+
+        .btn.secondary { background: #1f2937; text-decoration: none; text-align: center; }
+        .btn.secondary:hover { background: #374151; }
+
+        .alert { padding: 12px; border-radius: 10px; margin-bottom: 16px; font-size: 14px; }
+        .alert.error { background: #7f1d1d; color: #fecaca; border: 1px solid #b91c1c; }
+        .alert.success { background: #14532d; color: #bbf7d0; border: 1px solid #16a34a; }
+
+        .hint { font-size: 13px; color: #6b7280; margin-top: 4px; }
+
+        .error-box {
+            background: #450a0a; border: 1px solid #b91c1c; color: #fecaca;
+            padding: 10px 14px; border-radius: 8px; font-size: 13px;
+            display: none;
+        }
+
+        audio { width: 100%; margin-top: 8px; }
+
+        .row-buttons { display: flex; gap: 10px; flex-wrap: wrap; }
+
+        .demo-btn {
+            background: #16a34a; color: #fff; padding: 13px 20px;
+            border: none; border-radius: 10px; font-weight: 700;
+            cursor: pointer; font-size: 15px;
+        }
+        .demo-btn:hover { background: #15803d; }
+    </style>
+</head>
+<body>
+
+    <header class="navbar">
+        <div class="brand"><a href="/">V2P</a></div>
+        <nav>
+            <a href="/dashboard">{{ t('dashboard') }}</a>
+            <a href="/voice-to-procedure">{{ t('speak') }}</a>
+            {% if session.get('user_role') == 'admin' %}
+                <a href="/admin">{{ t('admin_dashboard') }}</a>
+            {% endif %}
+            <a href="/logout">{{ t('logout') }}</a>
+            <select class="lang-select" onchange="location.href='/set-language/' + this.value">
+                {% for l in available_langs %}
+                    <option value="{{ l }}" {% if l == current_lang %}selected{% endif %}>{{ l|upper }}</option>
+                {% endfor %}
+            </select>
+        </nav>
+    </header>
+
+    <main class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert {{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <section class="card">
+            <h2>🎙️ {{ t('speak') }}</h2>
+            <p class="sub">{{ t('app_name') }} — choose your mic, record, and Flask will transcribe.</p>
+
+            <form method="POST" action="/voice-to-procedure" enctype="multipart/form-data">
+                <label>{{ t('title') }}</label>
+                <input type="text" name="title" placeholder="e.g. Restart Server" required>
+
+                <label>{{ t('category') }}</label>
+                <input type="text" name="category" placeholder="e.g. IT / Medical / Lab">
+
+                <label>{{ t('transcript') }}</label>
+
+                <div class="voice-box">
+                    <label>Select Microphone</label>
+                    <select id="micSelect"></select>
+
+                    <div class="voice-controls">
+                        <button type="button" id="recBtn" class="mic-btn">🎤 Start Live Recording</button>
+                        <span id="recStatus" class="status-text">Not recording</span>
+                    </div>
+
+                    <audio id="audioPlayback" controls style="display:none;"></audio>
+                    <input type="file" id="audioFile" name="audio" accept="audio/*" style="display:none;">
+                    <div id="errorBox" class="error-box"></div>
+
+                    <p class="hint">
+                        Choose headset mic if available. Click <b>Start</b>, speak clearly 3–5s, then <b>Stop</b>.
+                    </p>
+                </div>
+
+                <div class="row-buttons">
+                    <button type="button" id="demoBtn" class="demo-btn">⚡ Fill Demo Transcript</button>
+                </div>
+
+                <textarea id="transcript" name="transcript"
+                    placeholder="Your voice transcript will appear here after recording, or type manually..."
+                    required></textarea>
+
+                <button class="btn" type="submit">{{ t('generate') }}</button>
+                <a class="btn secondary" href="/dashboard">{{ t('back_dashboard') }}</a>
+            </form>
+        </section>
+    </main>
+
+    <script>
+        const recBtn = document.getElementById("recBtn");
+        const recStatus = document.getElementById("recStatus");
+        const audioPlayback = document.getElementById("audioPlayback");
+        const audioFileInput = document.getElementById("audioFile");
+        const transcript = document.getElementById("transcript");
+        const errorBox = document.getElementById("errorBox");
+        const form = document.querySelector("form");
+        const micSelect = document.getElementById("micSelect");
+
+        let mediaRecorder = null;
+        let recordedChunks = [];
+        let isRecording = false;
+        let recordStartTime = 0;
+
+        async function loadMics() {
+            try {
+                const devices = await navigator.mediaDevices.enumerateDevices();
+                const mics = devices.filter(d => d.kind === "audioinput");
+                micSelect.innerHTML = "";
+                mics.forEach(m => {
+                    const opt = document.createElement("option");
+                    opt.value = m.deviceId;
+                    opt.textContent = m.label || "Microphone";
+                    micSelect.appendChild(opt);
+                });
+            } catch (e) {
+                console.log("Mic list error:", e);
+            }
+        }
+        loadMics();
+
+        if (!navigator.mediaDevices || !window.MediaRecorder) {
+            recBtn.disabled = true;
+            recBtn.textContent = "🎤 Not Supported";
+            recStatus.textContent = "Use Chrome or Edge";
+        } else {
+            recBtn.addEventListener("click", async () => {
+                errorBox.style.display = "none";
+
+                if (!isRecording) {
+                    try {
+                        const selectedMicId = micSelect.value;
+                        const constraints = {
+                            audio: selectedMicId
+                                ? {
+                                    deviceId: { exact: selectedMicId },
+                                    echoCancellation: true,
+                                    noiseSuppression: true,
+                                    autoGainControl: true,
+                                    channelCount: 1,
+                                    sampleRate: 16000
+                                  }
+                                : {
+                                    echoCancellation: true,
+                                    noiseSuppression: true,
+                                    autoGainControl: true,
+                                    channelCount: 1,
+                                    sampleRate: 16000
+                                  }
+                        };
+                        const stream = await navigator.mediaDevices.getUserMedia(constraints);
+
+                        recordedChunks = [];
+                        mediaRecorder = new MediaRecorder(stream);
+
+                        mediaRecorder.ondataavailable = (e) => {
+                            if (e.data.size > 0) recordedChunks.push(e.data);
+                        };
+
+                        mediaRecorder.onstop = () => {
+                            const duration = (Date.now() - recordStartTime) / 1000;
+                            if (duration < 2.5) {
+                                errorBox.style.display = "block";
+                                errorBox.textContent = "Recording too short. Speak for at least 3 seconds.";
+                                recStatus.textContent = "Recording too short.";
+                                return;
+                            }
+
+                            const blob = new Blob(recordedChunks, { type: "audio/webm" });
+                            const url = URL.createObjectURL(blob);
+
+                            audioPlayback.src = url;
+                            audioPlayback.style.display = "block";
+
+                            const file = new File([blob], "voice.webm", { type: "audio/webm" });
+                            const dataTransfer = new DataTransfer();
+                            dataTransfer.items.add(file);
+                            audioFileInput.files = dataTransfer.files;
+
+                            recStatus.textContent = "Audio recorded. Transcribing...";
+                            transcribeNow();
+                        };
+
+                        mediaRecorder.start();
+                        recordStartTime = Date.now();
+                        isRecording = true;
+                        recBtn.classList.add("recording");
+                        recBtn.textContent = "⏹ Stop Live Recording";
+                        recStatus.textContent = "Recording audio... speak now";
+                    } catch (err) {
+                        errorBox.style.display = "block";
+                        errorBox.textContent = "Mic error: " + err.message;
+                        recStatus.textContent = "Mic blocked or unavailable";
+                    }
+                } else {
+                    mediaRecorder.stop();
+                    isRecording = false;
+                    recBtn.classList.remove("recording");
+                    recBtn.textContent = "🎤 Start Live Recording";
+                    recStatus.textContent = "Recording stopped";
+                }
+            });
+        }
+
+        async function transcribeNow() {
+            if (!audioFileInput.files || audioFileInput.files.length === 0) {
+                recStatus.textContent = "No audio to transcribe.";
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append("audio", audioFileInput.files[0]);
+
+            try {
+                const res = await fetch("/transcribe", {
+                    method: "POST",
+                    body: formData
+                });
+
+                const data = await res.json();
+
+                if (!res.ok || data.error) {
+                    errorBox.style.display = "block";
+                    errorBox.textContent = "Transcription failed: " + (data.error || "Unknown error");
+                    recStatus.textContent = "Transcription failed. Use Demo or type manually.";
+                    return;
+                }
+
+                transcript.value = data.transcript || "";
+                recStatus.textContent = "Transcription complete. Click Generate Procedure.";
+                errorBox.style.display = "none";
+            } catch (err) {
+                errorBox.style.display = "block";
+                errorBox.textContent = "Transcription request failed: " + err.message;
+                recStatus.textContent = "Transcription failed.";
+            }
+        }
+
+        const demoBtn = document.getElementById("demoBtn");
+        demoBtn.addEventListener("click", () => {
+            transcript.value =
+                "First check the power cable and confirm the server is off. " +
+                "Warning: do not touch the live wire. " +
+                "Then restart the server and verify that the status light is green. " +
+                "Finally check the database connection.";
+            transcript.focus();
+        });
+
+        form.addEventListener("submit", (e) => {
+            if (!transcript.value.trim()) {
+                e.preventDefault();
+                errorBox.style.display = "block";
+                errorBox.textContent = "Transcript is empty. Record audio or click Demo Transcript first.";
+            }
+        });
+    </script>
+
+</body>
+</html>

@@ -87,6 +87,9 @@ TRANSLATIONS = {
         "translated": "Translated",
         "all_steps": "All Steps", "all_warnings": "All Warnings",
         "user_procedures": "User Procedures",
+        "save": "Save", "saved": "Saved",
+        "saved_translations": "Saved Translations",
+        "delete": "Delete",
     },
     "hi": {
         "app_name": "वॉइस टू प्रोसीजर", "login": "लॉगिन", "register": "रजिस्टर",
@@ -128,6 +131,9 @@ TRANSLATIONS = {
         "translated": "अनुवादित",
         "all_steps": "सभी स्टेप्स", "all_warnings": "सभी चेतावनी",
         "user_procedures": "उपयोगकर्ता प्रोसीजर",
+        "save": "सहेजें", "saved": "सहेजा गया",
+        "saved_translations": "सहेजे गए अनुवाद",
+        "delete": "हटाएं",
     },
     "mr": {
         "app_name": "व्हॉइस टू प्रोसिजर", "login": "लॉगिन", "register": "नोंदणी",
@@ -171,6 +177,9 @@ TRANSLATIONS = {
         "translated": "भाषांतरित",
         "all_steps": "सर्व स्टेप्स", "all_warnings": "सर्व इशारे",
         "user_procedures": "वापरकर्ता प्रोसिजर",
+        "save": "जतन करा", "saved": "जतन केले",
+        "saved_translations": "जतन केलेले भाषांतरे",
+        "delete": "हटवा",
     },
     "es": {
         "app_name": "Voz a Procedimiento", "login": "Iniciar sesión",
@@ -217,6 +226,9 @@ TRANSLATIONS = {
         "translated": "Traducido",
         "all_steps": "Todos los Pasos", "all_warnings": "Todas las Advertencias",
         "user_procedures": "Procedimientos del Usuario",
+        "save": "Guardar", "saved": "Guardado",
+        "saved_translations": "Traducciones Guardadas",
+        "delete": "Eliminar",
     },
     "fr": {
         "app_name": "Voix en Procédure", "login": "Connexion", "register": "S'inscrire",
@@ -261,6 +273,9 @@ TRANSLATIONS = {
         "translated": "Traduit",
         "all_steps": "Toutes les Étapes", "all_warnings": "Tous les Avertissements",
         "user_procedures": "Procédures de l'Utilisateur",
+        "save": "Enregistrer", "saved": "Enregistré",
+        "saved_translations": "Traductions Enregistrées",
+        "delete": "Supprimer",
     },
 }
 
@@ -605,7 +620,7 @@ def transcribe_audio_file(path, lang="en"):
     )
 
 
-# ---------------- TRANSLATE HELPER (uses free Google Translate endpoint) ----------------
+# ---------------- TRANSLATE HELPER ----------------
 def translate_text(text, target_lang="en", source_lang="auto"):
     if not text:
         return ""
@@ -626,7 +641,7 @@ def translate_text(text, target_lang="en", source_lang="auto"):
         return translated
     except Exception as e:
         print("Translate failed:", e)
-        return text  # fallback to original
+        return text
 
 
 # ---------------- AJAX TRANSCRIBE ROUTE ----------------
@@ -692,6 +707,52 @@ def translate_ajax():
     except Exception as e:
         print("Translate AJAX error:", e)
         return jsonify({"error": str(e)}), 500
+
+
+# ---------------- SAVE / DELETE TRANSLATION ----------------
+
+@app.route("/translator/save", methods=["POST"])
+@login_required
+def translator_save():
+    try:
+        data = request.get_json(silent=True) or {}
+        source_text = (data.get("source_text") or "").strip()
+        translated_text = (data.get("translated_text") or "").strip()
+        target_lang = (data.get("target_lang") or "en").strip()
+        source_lang = (data.get("source_lang") or "auto").strip()
+
+        if not source_text or not translated_text:
+            return jsonify({"error": "Missing text"}), 400
+
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        cursor.execute(
+            "INSERT INTO translations (user_id, source_text, source_lang, translated_text, target_lang) "
+            "VALUES (%s, %s, %s, %s, %s)",
+            (session["user_id"], source_text, source_lang, translated_text, target_lang)
+        )
+        conn.commit()
+        cursor.close()
+        conn.close()
+        return jsonify({"status": "saved"})
+    except Exception as e:
+        print("Save translation error:", e)
+        return jsonify({"error": str(e)}), 500
+
+
+@app.route("/translator/delete/<int:translation_id>", methods=["POST"])
+@login_required
+def translator_delete(translation_id):
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute(
+        "DELETE FROM translations WHERE translation_id = %s AND user_id = %s",
+        (translation_id, session["user_id"])
+    )
+    conn.commit()
+    cursor.close()
+    conn.close()
+    return jsonify({"status": "deleted"})
 
 
 # ---------------- ROUTES ----------------
@@ -936,7 +997,17 @@ def admin_dashboard():
 @app.route("/translator")
 @login_required
 def translator():
-    return render_template("translator.html")
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+    cursor.execute(
+        "SELECT translation_id, source_text, source_lang, translated_text, target_lang, created_at "
+        "FROM translations WHERE user_id = %s ORDER BY created_at DESC LIMIT 20",
+        (session["user_id"],)
+    )
+    saved = cursor.fetchall()
+    cursor.close()
+    conn.close()
+    return render_template("translator.html", saved=saved)
 
 
 # ---------------- VOICE → DETAILS → GENERATE ----------------
@@ -1179,6 +1250,19 @@ def init_db():
         procedure_id INT NOT NULL,
         warning_text TEXT NOT NULL,
         FOREIGN KEY (procedure_id) REFERENCES procedures(procedure_id) ON DELETE CASCADE
+    )
+    """)
+
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS translations (
+        translation_id INT AUTO_INCREMENT PRIMARY KEY,
+        user_id INT NOT NULL,
+        source_text TEXT NOT NULL,
+        source_lang VARCHAR(20),
+        translated_text TEXT NOT NULL,
+        target_lang VARCHAR(20),
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
     )
     """)
 

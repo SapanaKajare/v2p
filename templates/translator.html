@@ -7,30 +7,30 @@
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         html, body {
-            height: 100%; overflow: hidden;
             background: radial-gradient(circle at 50% 35%, #0f1b3d 0%, #05070d 55%, #000 100%);
             color: #e5e7eb; font-family: "Segoe UI", Arial, sans-serif;
+            min-height: 100vh;
         }
         .app {
-            height: 100vh; height: 100dvh;
+            min-height: 100vh;
             display: flex; flex-direction: column; align-items: center;
-            padding: 12px 14px calc(14px + env(safe-area-inset-bottom));
-            gap: 10px; overflow: hidden;
+            padding: 12px 14px 20px;
+            gap: 10px;
         }
         .topbar {
-            width: 100%; max-width: 760px; display: flex;
-            justify-content: space-between; align-items: center;
+            width: 100%; max-width: 760px;
+            display: flex; justify-content: space-between; align-items: center;
+            flex-wrap: wrap; gap: 8px;
         }
         .brand { color: #fff; font-size: 20px; font-weight: 800; }
         .topbar a { color: #9ca3af; text-decoration: none; font-size: 13px; margin-left: 12px; }
         .topbar a:hover { color: #60a5fa; }
 
         .card {
-            width: 100%; max-width: 700px;
+            width: 100%; max-width: 760px;
             background: #111827; border: 1px solid #1f2937;
             border-radius: 16px; padding: 16px;
             display: flex; flex-direction: column; gap: 10px;
-            flex: 1; overflow: auto;
         }
         h2 { color: #f9fafb; font-size: 18px; }
         p.sub { color: #9ca3af; font-size: 12.5px; }
@@ -41,7 +41,7 @@
             display: flex; align-items: center; justify-content: center;
             cursor: pointer; margin: 4px auto;
             box-shadow: 0 0 40px rgba(59,130,246,0.45);
-            font-size: 40px;
+            font-size: 40px; user-select: none;
         }
         .orb-small.recording {
             background: radial-gradient(circle at 30% 30%, #ef4444, #b91c1c 45%, #0b0f19 85%);
@@ -74,16 +74,31 @@
         }
         .btn.green { background: linear-gradient(135deg, #16a34a, #15803d); }
         .btn.gray { background: #1f2937; }
+        .btn.small { padding: 7px 12px; font-size: 12.5px; }
 
         .result-box {
             background: #0b0f19; border: 1px solid #1f2937;
             border-radius: 10px; padding: 12px; font-size: 14px;
             color: #e5e7eb; white-space: pre-wrap; line-height: 1.6;
+            min-height: 50px;
         }
         .status-text { font-size: 12.5px; color: #9ca3af; }
 
+        .saved-list { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+        .saved-item {
+            background: #0b0f19; border: 1px solid #1f2937;
+            border-radius: 10px; padding: 10px 12px;
+            font-size: 13px;
+        }
+        .saved-item .src { color: #e5e7eb; font-weight: 600; }
+        .saved-item .tgt { color: #c7d2fe; margin-top: 4px; }
+        .saved-item .meta { color: #6b7280; font-size: 11.5px; margin-top: 4px; }
+        .saved-item .actions { display: flex; gap: 8px; margin-top: 6px; }
+        .saved-item .link-danger { color: #fca5a5; text-decoration: none; font-size: 12px; }
+
         @media (max-width: 600px) {
             .card { padding: 14px; }
+            .topbar a { margin-left: 8px; font-size: 12.5px; }
         }
     </style>
 </head>
@@ -94,13 +109,14 @@
             <div>
                 <a href="/voice-to-procedure">{{ t('speak') }}</a>
                 <a href="/dashboard">{{ t('dashboard') }}</a>
+                <a href="/profile">{{ t('profile') }}</a>
                 <a href="/logout">{{ t('logout') }}</a>
             </div>
         </div>
 
         <div class="card">
             <h2>🌐 {{ t('friend_translator') }}</h2>
-            <p class="sub">Speak any language and translate to your friend's language. Works even if you don't know the language.</p>
+            <p class="sub">Speak or type in any language → translate to your friend's language → read aloud or save.</p>
 
             <div class="orb-small" id="tOrb">🎤</div>
             <div class="status-text" id="tStatus">Tap mic and speak</div>
@@ -122,6 +138,35 @@
 
             <div class="status-text" id="tResultStatus"></div>
             <div class="result-box" id="translatedBox"></div>
+
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
+                <button class="btn gray small" onclick="saveTranslation()">💾 Save</button>
+                <button class="btn gray small" onclick="copyTranslated()">📋 {{ t('copy') }}</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>🗂️ Saved Translations</h2>
+            {% if saved %}
+                <div class="saved-list">
+                    {% for s in saved %}
+                    <div class="saved-item">
+                        <div class="src">{{ s.source_text }}</div>
+                        <div class="tgt">{{ s.translated_text }}</div>
+                        <div class="meta">
+                            {{ s.source_lang|upper }} → {{ s.target_lang|upper }} · {{ s.created_at }}
+                        </div>
+                        <div class="actions">
+                            <button class="btn gray small" onclick="readText('{{ s.translated_text|e }}', '{{ s.target_lang }}')">🔊 Read</button>
+                            <button class="btn gray small" onclick="copyText('{{ s.translated_text|e }}')">📋 Copy</button>
+                            <button class="btn gray small" onclick="deleteSaved({{ s.translation_id }})">🗑️ Delete</button>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="status-text">No saved translations yet.</p>
+            {% endif %}
         </div>
     </div>
 
@@ -152,7 +197,7 @@
             recognition.onstart = () => {
                 recording = true;
                 tOrb.classList.add("recording");
-                tStatus.textContent = "🎙️ Listening... speak now";
+                tStatus.textContent = "🎙️ Listening... speak any language now";
             };
             recognition.onresult = (event) => {
                 let interim = "";
@@ -216,14 +261,69 @@
             if (!("speechSynthesis" in window)) return;
             const text = translatedBox.textContent.trim();
             if (!text) return;
+            readText(text, targetLang.value);
+        }
+
+        function readText(text, lang) {
+            if (!("speechSynthesis" in window)) return;
             window.speechSynthesis.cancel();
             const utter = new SpeechSynthesisUtterance(text);
-            utter.lang = targetLang.value === "hi" ? "hi-IN"
-                        : targetLang.value === "mr" ? "mr-IN"
-                        : targetLang.value === "es" ? "es-ES"
-                        : targetLang.value === "fr" ? "fr-FR"
+            utter.lang = lang === "hi" ? "hi-IN"
+                        : lang === "mr" ? "mr-IN"
+                        : lang === "es" ? "es-ES"
+                        : lang === "fr" ? "fr-FR"
                         : "en-US";
             window.speechSynthesis.speak(utter);
+        }
+
+        function copyTranslated() {
+            const text = translatedBox.textContent.trim();
+            if (!text) return;
+            navigator.clipboard.writeText(text).then(() => alert("Copied!"));
+        }
+
+        function copyText(text) {
+            navigator.clipboard.writeText(text).then(() => alert("Copied!"));
+        }
+
+        async function saveTranslation() {
+            const source_text = srcText.value.trim();
+            const translated_text = translatedBox.textContent.trim();
+            if (!source_text || !translated_text) {
+                alert("Translate first");
+                return;
+            }
+            try {
+                const res = await fetch("/translator/save", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        source_text: source_text,
+                        translated_text: translated_text,
+                        source_lang: "auto",
+                        target_lang: targetLang.value
+                    })
+                });
+                const data = await res.json();
+                if (data.status === "saved") {
+                    alert("Saved");
+                    location.reload();
+                } else {
+                    alert("Save failed: " + (data.error || "unknown"));
+                }
+            } catch (e) {
+                alert("Save failed: " + e.message);
+            }
+        }
+
+        async function deleteSaved(id) {
+            if (!confirm("Delete this saved translation?")) return;
+            try {
+                await fetch("/translator/delete/" + id, { method: "POST" });
+                location.reload();
+            } catch (e) {
+                alert("Delete failed");
+            }
         }
     </script>
 </body>

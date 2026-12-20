@@ -27,7 +27,6 @@
             gap: 6px;
         }
 
-        /* Top bar — brand + nav + language */
         .topbar {
             width: 100%;
             max-width: 760px;
@@ -51,7 +50,6 @@
             font-size: 12px;
         }
 
-        /* Tabs row — 3 equal compact tabs */
         .tabs {
             display: flex;
             width: 100%;
@@ -213,6 +211,8 @@
             border-radius: 8px;
             font-size: 12px;
             display: none;
+            white-space: pre-wrap;
+            word-break: break-word;
         }
 
         .row-actions {
@@ -334,7 +334,7 @@
                 <div id="errorBox" class="error-box"></div>
 
                 <textarea id="transcript" name="transcript" class="transcript-box"
-                    placeholder="Your voice transcript will appear here, or type manually..." required></textarea>
+                    placeholder="Your voice transcript will appear here, or type manually..."></textarea>
 
                 <div class="row-actions">
                     <button class="btn" type="submit">Continue →</button>
@@ -360,6 +360,15 @@
         let isRecording = false;
         let recordStartTime = 0;
 
+        function showError(msg) {
+            errorBox.style.display = "block";
+            errorBox.textContent = msg;
+        }
+        function hideError() {
+            errorBox.style.display = "none";
+            errorBox.textContent = "";
+        }
+
         function switchTab(name) {
             document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
             document.querySelector('.tab[data-tab="' + name + '"]').classList.add("active");
@@ -375,7 +384,7 @@
             assistantStatus.textContent = "🎤 Voice not supported";
         } else {
             orb.addEventListener("click", async () => {
-                errorBox.style.display = "none";
+                hideError();
                 if (!isRecording) {
                     try {
                         const stream = await navigator.mediaDevices.getUserMedia({
@@ -397,8 +406,7 @@
                         mediaRecorder.onstop = () => {
                             const duration = (Date.now() - recordStartTime) / 1000;
                             if (duration < 1.0) {
-                                errorBox.style.display = "block";
-                                errorBox.textContent = "Recording too short. Speak for at least 1 second.";
+                                showError("Recording too short. Speak for at least 1 second.");
                                 assistantStatus.textContent = "Recording too short";
                                 return;
                             }
@@ -423,8 +431,7 @@
                         assistantStatus.textContent = "🎙️ Listening... speak now";
                         assistantStatus.classList.add("recording");
                     } catch (err) {
-                        errorBox.style.display = "block";
-                        errorBox.textContent = "Mic error: " + err.message;
+                        showError("Mic error: " + err.message);
                         assistantStatus.textContent = "Mic blocked or unavailable";
                     }
                 } else {
@@ -456,37 +463,66 @@
 
         async function transcribeNow() {
             if (!audioFileInput.files || audioFileInput.files.length === 0) {
+                showError("No audio recorded. Tap the mic and speak, or upload a file.");
                 assistantStatus.textContent = "No audio to transcribe";
                 return;
             }
+
             const formData = new FormData();
-            formData.append("audio", audioFileInput.files[0]);
+            formData.append("audio", audioFileInput.files[0], "recording.webm");
 
+            assistantStatus.textContent = "Transcribing...";
+            hideError();
+
+            let res, raw;
             try {
-                const res = await fetch("/transcribe", { method: "POST", body: formData });
-                const data = await res.json();
-
-                if (!res.ok || data.error) {
-                    errorBox.style.display = "block";
-                    errorBox.textContent = "Transcription failed: " + (data.error || "Unknown error");
-                    assistantStatus.textContent = "Transcription failed";
-                    return;
-                }
-                transcript.value = data.transcript || "";
-                assistantStatus.textContent = "✅ Transcription complete. Tap Continue.";
-                errorBox.style.display = "none";
+                res = await fetch("/transcribe", {
+                    method: "POST",
+                    body: formData,
+                    credentials: "same-origin",
+                    headers: { "Accept": "application/json" }
+                });
+                raw = await res.text();
             } catch (err) {
-                errorBox.style.display = "block";
-                errorBox.textContent = "Transcription request failed: " + err.message;
+                showError("Network error: " + err.message);
                 assistantStatus.textContent = "Transcription failed";
+                return;
             }
+
+            let data = null;
+            try {
+                data = JSON.parse(raw);
+            } catch (e) {
+                showError(
+                    "Server returned HTML instead of JSON (status " + res.status + ").\n" +
+                    "Likely a Render timeout or a login redirect.\n" +
+                    "First 200 chars: " + raw.slice(0, 200)
+                );
+                assistantStatus.textContent = "Transcription failed";
+                return;
+            }
+
+            if (res.status === 401) {
+                showError("Session expired. Please login again.");
+                assistantStatus.textContent = "Not logged in";
+                return;
+            }
+
+            if (!res.ok || data.error) {
+                showError("Transcription failed: " + (data.error || "Unknown error"));
+                assistantStatus.textContent = "Transcription failed";
+                return;
+            }
+
+            transcript.value = data.transcript || "";
+            assistantStatus.textContent = "✅ Transcription complete. Tap Continue.";
+            hideError();
         }
 
         form.addEventListener("submit", (e) => {
             if (!transcript.value.trim()) {
                 e.preventDefault();
-                errorBox.style.display = "block";
-                errorBox.textContent = "Transcript is empty. Record, upload, or type manually.";
+                showError("Transcript is empty. Record, upload, or type manually.");
             }
         });
     </script>

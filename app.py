@@ -228,7 +228,7 @@ ACTION_KEYWORDS = [
     "clean", "replace", "turn on", "turn off", "switch",
     "upload", "download", "install", "configure", "setup",
     "create", "build", "launch", "enable", "disable",
-    "display", "promote", "attract", "use",
+    "display", "promote", "attract", "use", "press",
     "उघडा", "बंद", "सुरू", "थांबवा"
 ]
 
@@ -456,7 +456,7 @@ def admin_required(fn):
     return wrapper
 
 
-# ---------------- BACKEND TRANSCRIBE (NOISE-REJECTED) ----------------
+# ---------------- BACKEND TRANSCRIBE (MOBILE-OPTIMIZED) ----------------
 def transcribe_audio_file(path, lang="en"):
     import speech_recognition as sr
     from pydub import AudioSegment

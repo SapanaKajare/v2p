@@ -43,8 +43,8 @@
         }
 
         input, textarea, select {
-            padding: 13px; border: 1px solid #374151; border-radius: 10px;
-            font-size: 15px; outline: none; font-family: inherit;
+            padding: 14px; border: 1px solid #374151; border-radius: 10px;
+            font-size: 16px; outline: none; font-family: inherit;
             background: #0b0f19; color: #e5e7eb;
         }
 
@@ -64,9 +64,9 @@
         .voice-controls { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
 
         .mic-btn {
-            background: #dc2626; color: #fff; padding: 13px 20px;
+            background: #dc2626; color: #fff; padding: 14px 22px;
             border: none; border-radius: 10px; font-weight: 700;
-            cursor: pointer; font-size: 15px;
+            cursor: pointer; font-size: 16px;
         }
         .mic-btn:hover { background: #b91c1c; }
         .mic-btn.recording { background: #7f1d1d; animation: pulse 1.2s infinite; }
@@ -80,8 +80,8 @@
         .status-text { font-size: 14px; color: #9ca3af; }
 
         .btn {
-            background: #2563eb; color: #fff; padding: 14px 22px;
-            border: none; border-radius: 10px; font-size: 15px;
+            background: #2563eb; color: #fff; padding: 15px 24px;
+            border: none; border-radius: 10px; font-size: 16px;
             font-weight: 700; cursor: pointer; margin-top: 6px;
         }
         .btn:hover { background: #1d4ed8; }
@@ -106,11 +106,61 @@
         .row-buttons { display: flex; gap: 10px; flex-wrap: wrap; }
 
         .demo-btn {
-            background: #16a34a; color: #fff; padding: 13px 20px;
+            background: #16a34a; color: #fff; padding: 14px 22px;
             border: none; border-radius: 10px; font-weight: 700;
-            cursor: pointer; font-size: 15px;
+            cursor: pointer; font-size: 16px;
         }
         .demo-btn:hover { background: #15803d; }
+
+        /* MOBILE FIRST */
+        @media (max-width: 600px) {
+            .navbar {
+                flex-direction: column;
+                gap: 10px;
+                padding: 14px 16px;
+            }
+            .navbar nav {
+                justify-content: center;
+                flex-wrap: wrap;
+                gap: 10px;
+            }
+            .navbar nav a {
+                font-size: 14px;
+            }
+            .container {
+                padding: 0 12px;
+                margin: 20px auto;
+            }
+            .card {
+                padding: 20px 16px;
+            }
+            .card h2 {
+                font-size: 20px;
+            }
+            .mic-btn, .btn, .demo-btn {
+                width: 100%;
+                text-align: center;
+                font-size: 16px;
+            }
+            .voice-controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .status-text {
+                text-align: center;
+                margin-top: 6px;
+            }
+            textarea {
+                min-height: 140px;
+            }
+            #micSelect {
+                width: 100%;
+            }
+            .row-buttons {
+                flex-direction: column;
+                gap: 8px;
+            }
+        }
     </style>
 </head>
 <body>
@@ -143,7 +193,7 @@
 
         <section class="card">
             <h2>🎙️ {{ t('speak') }}</h2>
-            <p class="sub">{{ t('app_name') }} — choose your mic, record, and Flask will transcribe.</p>
+            <p class="sub">{{ t('app_name') }} — record directly from your phone mic.</p>
 
             <form method="POST" action="/voice-to-procedure" enctype="multipart/form-data">
                 <label>{{ t('title') }}</label>
@@ -155,12 +205,9 @@
                 <label>{{ t('transcript') }}</label>
 
                 <div class="voice-box">
-                    <label>Select Microphone</label>
-                    <select id="micSelect"></select>
-
                     <div class="voice-controls">
-                        <button type="button" id="recBtn" class="mic-btn">🎤 Start Live Recording</button>
-                        <span id="recStatus" class="status-text">Not recording</span>
+                        <button type="button" id="recBtn" class="mic-btn">🎤 {{ t('start_recording') }}</button>
+                        <span id="recStatus" class="status-text">{{ t('not_recording') }}</span>
                     </div>
 
                     <audio id="audioPlayback" controls style="display:none;"></audio>
@@ -168,7 +215,7 @@
                     <div id="errorBox" class="error-box"></div>
 
                     <p class="hint">
-                        Choose headset mic if available. Click <b>Start</b>, speak clearly 3–5s, then <b>Stop</b>.
+                        Tap <b>Start</b>, hold phone near mouth, speak clearly 3–5s, then tap <b>Stop</b>.
                     </p>
                 </div>
 
@@ -194,60 +241,30 @@
         const transcript = document.getElementById("transcript");
         const errorBox = document.getElementById("errorBox");
         const form = document.querySelector("form");
-        const micSelect = document.getElementById("micSelect");
 
         let mediaRecorder = null;
         let recordedChunks = [];
         let isRecording = false;
         let recordStartTime = 0;
 
-        async function loadMics() {
-            try {
-                const devices = await navigator.mediaDevices.enumerateDevices();
-                const mics = devices.filter(d => d.kind === "audioinput");
-                micSelect.innerHTML = "";
-                mics.forEach(m => {
-                    const opt = document.createElement("option");
-                    opt.value = m.deviceId;
-                    opt.textContent = m.label || "Microphone";
-                    micSelect.appendChild(opt);
-                });
-            } catch (e) {
-                console.log("Mic list error:", e);
-            }
-        }
-        loadMics();
-
         if (!navigator.mediaDevices || !window.MediaRecorder) {
             recBtn.disabled = true;
             recBtn.textContent = "🎤 Not Supported";
-            recStatus.textContent = "Use Chrome or Edge";
+            recStatus.textContent = "Use Chrome or Safari";
         } else {
             recBtn.addEventListener("click", async () => {
                 errorBox.style.display = "none";
 
                 if (!isRecording) {
                     try {
-                        const selectedMicId = micSelect.value;
-                        const constraints = {
-                            audio: selectedMicId
-                                ? {
-                                    deviceId: { exact: selectedMicId },
-                                    echoCancellation: true,
-                                    noiseSuppression: true,
-                                    autoGainControl: true,
-                                    channelCount: 1,
-                                    sampleRate: 16000
-                                  }
-                                : {
-                                    echoCancellation: true,
-                                    noiseSuppression: true,
-                                    autoGainControl: true,
-                                    channelCount: 1,
-                                    sampleRate: 16000
-                                  }
-                        };
-                        const stream = await navigator.mediaDevices.getUserMedia(constraints);
+                        const stream = await navigator.mediaDevices.getUserMedia({
+                            audio: {
+                                echoCancellation: true,
+                                noiseSuppression: true,
+                                autoGainControl: true,
+                                channelCount: 1
+                            }
+                        });
 
                         recordedChunks = [];
                         mediaRecorder = new MediaRecorder(stream);

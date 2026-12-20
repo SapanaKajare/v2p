@@ -1,0 +1,4 @@
+cd C:\V2P
+git add .
+git commit -m "your change message"
+git push

@@ -620,23 +620,30 @@ def transcribe_audio_file(path, lang="en"):
     )
 
 
-# ---------------- TRANSLATE HELPER ----------------
+# ---------------- TRANSLATE HELPER (FIXED WITH REQUESTS + UA) ----------------
 def translate_text(text, target_lang="en", source_lang="auto"):
     if not text:
         return ""
     try:
-        from urllib.parse import quote
-        from urllib.request import urlopen
-        import json
+        import requests
 
-        url = (
-            "https://translate.googleapis.com/translate_a/single"
-            "?client=gtx&sl=" + source_lang +
-            "&tl=" + target_lang +
-            "&dt=t&q=" + quote(text)
-        )
-        with urlopen(url, timeout=10) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
+        url = "https://translate.googleapis.com/translate_a/single"
+        params = {
+            "client": "gtx",
+            "sl": source_lang,
+            "tl": target_lang,
+            "dt": "t",
+            "q": text,
+        }
+        headers = {
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                          "AppleWebKit/537.36 (KHTML, like Gecko) "
+                          "Chrome/120.0 Safari/537.36"
+        }
+
+        r = requests.get(url, params=params, headers=headers, timeout=15)
+        r.raise_for_status()
+        data = r.json()
         translated = "".join(part[0] for part in data[0] if part and part[0])
         return translated
     except Exception as e:

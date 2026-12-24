@@ -1596,11 +1596,14 @@ def view_procedure(procedure_id):
         )
         recordings = cursor.fetchall()
 
+        keywords = nlp_extract_keywords(procedure["original_text"] or "")
+
         return render_template(
             "view_procedure.html",
             procedure=procedure,
             steps=steps,
             warnings=warnings,
+            keywords=keywords,
             recordings=recordings
         )
     finally:

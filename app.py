@@ -13,6 +13,7 @@ from flask import (
 )
 from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
+from werkzeug.exceptions import HTTPException
 
 from config import Config
 
@@ -375,29 +376,50 @@ def inject_t():
 
 
 # ------------------------------------------------------------------
-# NLP ENGINE
+# V2P NLP ENGINE v2 (ACCURATE + STRUCTURED)
 # ------------------------------------------------------------------
 WARNING_KEYWORDS = [
-    "warning", "caution", "careful", "danger", "risk",
-    "avoid", "do not", "never", "important", "alert",
-    "चेतावनी", "सावधान", "खतरा", "इशारा", "सूचना"
+    "warning", "caution", "careful", "danger", "risk", "avoid",
+    "do not", "don't", "never", "important", "alert", "critical",
+    "hazard", "unsafe", "beware", "watch out", "stop immediately",
+    "चेतावनी", "सावधान", "खतरा", "इशारा", "सूचना", "धोका"
 ]
 
 CHECK_KEYWORDS = [
-    "check", "verify", "ensure", "confirm", "validate",
-    "test", "inspect", "review",
-    "तपासा", "खात्री करा"
+    "check", "verify", "ensure", "confirm", "validate", "test",
+    "inspect", "review", "monitor", "measure", "compare", "audit",
+    "double check", "make sure", "look at",
+    "तपासा", "खात्री करा", "जांच करें", "सत्यापित करें"
 ]
 
 ACTION_KEYWORDS = [
     "open", "close", "start", "stop", "restart", "connect",
-    "disconnect", "press", "click", "insert", "remove",
-    "clean", "replace", "turn on", "turn off", "switch",
-    "upload", "download", "install", "configure", "setup",
-    "create", "build", "launch", "enable", "disable",
-    "display", "promote", "attract", "use",
-    "उघडा", "बंद", "सुरू", "थांबवा"
+    "disconnect", "press", "click", "insert", "remove", "delete",
+    "clean", "replace", "turn on", "turn off", "switch", "toggle",
+    "upload", "download", "install", "configure", "setup", "set",
+    "create", "build", "launch", "enable", "disable", "update",
+    "display", "promote", "attract", "use", "run", "execute",
+    "save", "submit", "send", "call", "apply", "select",
+    "उघडा", "बंद", "सुरू", "थांबवा", "खोलें", "बंद करें"
 ]
+
+STRUCTURAL_CONNECTORS = [
+    " first ", " secondly ", " second ", " then ", " next ",
+    " after that ", " after ", " finally ", " lastly ",
+    " also ", " moreover ", " additionally ", " furthermore ",
+    " step ", " now ", " and then ", " so ",
+    " पहले ", " फिर ", " उसके बाद ", " अंत में ",
+    " पहिले ", " नंतर ", " शेवटी "
+]
+
+STOPWORDS = {
+    "the", "and", "for", "that", "with", "this", "from", "then",
+    "will", "have", "your", "into", "after", "before", "should",
+    "must", "first", "next", "last", "also", "when", "where",
+    "which", "what", "there", "their", "about", "would", "could",
+    "just", "very", "more", "most", "some", "such", "only",
+    "आणि", "हे", "ते", "के", "की", "को", "से", "में", "पर"
+}
 
 
 def nlp_split_sentences(text):
@@ -405,15 +427,7 @@ def nlp_split_sentences(text):
     if not text:
         return []
 
-    parts = re.split(r"(?<=[.!?।])\s+|\n+", text)
-
-    connectors = [
-        " first ", " then ", " next ", " after that ", " after ", " finally ",
-        " also ", " second ", " third ", " fourth ", " fifth ",
-        " and then ", " now ", " step ", " so ", " moreover ", " lastly ",
-        " चेतावनी ", " पहले ", " फिर ", " उसके बाद ", " अंत में ",
-        " आता ", " पुढे ", " नंतर ", " शेवटी "
-    ]
+    parts = re.split(r"(?<=[.!?।])\s+|\n+|;\s+", text)
 
     final_parts = []
     for p in parts:
@@ -423,7 +437,7 @@ def nlp_split_sentences(text):
 
         low = " " + p.lower() + " "
         idx_candidates = []
-        for c in connectors:
+        for c in STRUCTURAL_CONNECTORS:
             start = 0
             while True:
                 i = low.find(c, start)
@@ -456,13 +470,12 @@ def nlp_split_sentences(text):
     ]
 
     result = []
-
     for chunk in final_parts:
         chunk = chunk.strip(" ,.-")
         if not chunk:
             continue
 
-        if len(chunk) <= 70:
+        if len(chunk) <= 75:
             result.append(chunk)
             continue
 
@@ -505,7 +518,7 @@ def nlp_split_sentences(text):
             current = []
             for w in words:
                 current.append(w)
-                if len(" ".join(current)) >= 70:
+                if len(" ".join(current)) >= 75:
                     result.append(" ".join(current))
                     current = []
             if current:
@@ -516,7 +529,7 @@ def nlp_split_sentences(text):
         p = p.strip(" ,.-")
         if len(p) < 3:
             continue
-        if cleaned and len(p) < 20:
+        if cleaned and len(p) < 22:
             cleaned[-1] = cleaned[-1] + " " + p
         else:
             cleaned.append(p)
@@ -533,27 +546,22 @@ def nlp_classify(sentence):
     if any(w in lower for w in CHECK_KEYWORDS):
         return "check"
 
-    first_words = " ".join(lower.split()[:3])
+    first_words = " ".join(lower.split()[:4])
     if any(w in first_words for w in ACTION_KEYWORDS):
         return "action"
 
     return "normal"
 
 
-def nlp_extract_keywords(text):
+def nlp_extract_keywords(text, top_n=12):
     words = re.findall(r"[\w\u0900-\u097F]{3,}", (text or "").lower())
-    stop = {
-        "this", "that", "with", "from", "then", "will", "have",
-        "your", "into", "after", "before", "should", "must",
-        "first", "next", "last", "आणि", "हे", "ते"
-    }
     freq = {}
     for w in words:
-        if w in stop:
+        if w in STOPWORDS:
             continue
         freq[w] = freq.get(w, 0) + 1
-    ranked = sorted(freq.items(), key=lambda x: -x[1])
-    return [w for w, _ in ranked[:10]]
+    ranked = sorted(freq.items(), key=lambda x: (-x[1], -len(x[0])))
+    return [w for w, _ in ranked[:top_n]]
 
 
 def generate_procedure(original_text):
@@ -652,7 +660,7 @@ def admin_required(fn):
 
 
 # ------------------------------------------------------------------
-# AUDIO TRANSCRIPTION (CHUNKED FOR LONG RECORDINGS)
+# AUDIO TRANSCRIPTION (CHUNKED)
 # ------------------------------------------------------------------
 def _safe_remove(path):
     try:
@@ -663,7 +671,6 @@ def _safe_remove(path):
 
 
 def transcribe_audio_file(path, lang="en"):
-    """Convert audio file -> text using Google Speech Recognition (25s chunks)."""
     import speech_recognition as sr
 
     sound = None
@@ -709,7 +716,6 @@ def transcribe_audio_file(path, lang="en"):
         "es": "es-ES", "fr": "fr-FR"
     }
     selected = selected_map.get(lang, "en-US")
-
     langs_to_try = [selected, "en-US", "hi-IN", "mr-IN", "es-ES", "fr-FR"]
     ordered = list(dict.fromkeys(langs_to_try))
 
@@ -767,7 +773,7 @@ def transcribe_audio_file(path, lang="en"):
 
 
 # ------------------------------------------------------------------
-# TRANSLATE HELPER (chunked)
+# TRANSLATE HELPER (CHUNKED)
 # ------------------------------------------------------------------
 def translate_text(text, target_lang="en", source_lang="auto"):
     if not text:
@@ -811,11 +817,8 @@ def translate_text(text, target_lang="en", source_lang="auto"):
 
 
 # ------------------------------------------------------------------
-# JSON ERROR HANDLERS (never return HTML on API errors)
+# JSON ERROR HANDLERS
 # ------------------------------------------------------------------
-from werkzeug.exceptions import HTTPException
-import json
-
 @app.errorhandler(HTTPException)
 def handle_http_exception(e):
     if request.path.startswith("/transcribe") or request.path.startswith("/translate-ajax") \
@@ -975,7 +978,7 @@ def translator_delete(translation_id):
 
 
 # ------------------------------------------------------------------
-# RECORDINGS (save + stream for dashboard)
+# RECORDINGS
 # ------------------------------------------------------------------
 @app.route("/upload-recording", methods=["POST"])
 @login_required
@@ -1208,7 +1211,7 @@ def logout():
 
 
 # ------------------------------------------------------------------
-# DASHBOARD — sensitive (re-auth on every visit)
+# DASHBOARD
 # ------------------------------------------------------------------
 @app.route("/dashboard")
 @sensitive_login_required
@@ -1303,7 +1306,7 @@ def profile():
 
 
 # ------------------------------------------------------------------
-# ADMIN — sensitive (always re-auth)
+# ADMIN
 # ------------------------------------------------------------------
 @app.route("/admin")
 @admin_required
@@ -1608,7 +1611,7 @@ def view_procedure(procedure_id):
 
 
 # ------------------------------------------------------------------
-# INIT DB (protected by token)
+# INIT DB
 # ------------------------------------------------------------------
 @app.route("/init-db")
 def init_db():

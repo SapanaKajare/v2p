@@ -800,7 +800,8 @@ def translate_text(text, target_lang="en", source_lang="auto"):
 def handle_http_exception(e):
     if request.path.startswith("/transcribe") or request.path.startswith("/translate-ajax") \
             or request.path.startswith("/translator") or request.path.startswith("/upload-recording") \
-            or request.path.startswith("/recording") or request.is_json:
+            or request.path.startswith("/recording") or request.path.startswith("/admin/recording") \
+            or request.is_json:
         return jsonify({"error": e.description}), e.code
     return e
 
@@ -810,7 +811,8 @@ def handle_generic_exception(e):
     log.exception("Unhandled exception")
     if request.path.startswith("/transcribe") or request.path.startswith("/translate-ajax") \
             or request.path.startswith("/translator") or request.path.startswith("/upload-recording") \
-            or request.path.startswith("/recording") or request.is_json:
+            or request.path.startswith("/recording") or request.path.startswith("/admin/recording") \
+            or request.is_json:
         return jsonify({"error": str(e)}), 500
     return "Internal Server Error", 500
 
@@ -1279,7 +1281,7 @@ def profile():
 
 
 # ------------------------------------------------------------------
-# ADMIN
+# ADMIN DASHBOARD (with all users, procedures, recordings, translations)
 # ------------------------------------------------------------------
 @app.route("/admin")
 @admin_required
@@ -1315,20 +1317,188 @@ def admin_dashboard():
         cursor.execute("SELECT COUNT(*) AS total FROM procedure_warnings")
         total_warnings = cursor.fetchone()["total"]
 
+        cursor.execute(
+            "SELECT r.recording_id, r.filename, r.duration_sec, r.created_at, "
+            "r.user_id, u.name AS user_name "
+            "FROM recordings r LEFT JOIN users u ON r.user_id = u.user_id "
+            "ORDER BY r.created_at DESC LIMIT 100"
+        )
+        recordings = cursor.fetchall()
+
+        cursor.execute("SELECT COUNT(*) AS total FROM recordings")
+        total_recordings = cursor.fetchone()["total"]
+
+        cursor.execute(
+            "SELECT t.translation_id, t.user_id, u.name AS user_name, "
+            "t.source_text, t.translated_text, t.source_lang, t.target_lang, t.created_at "
+            "FROM translations t LEFT JOIN users u ON t.user_id = u.user_id "
+            "ORDER BY t.created_at DESC LIMIT 100"
+        )
+        translations = cursor.fetchall()
+
+        cursor.execute("SELECT COUNT(*) AS total FROM translations")
+        total_translations = cursor.fetchone()["total"]
+
         return render_template(
             "admin_dashboard.html",
             users=users,
             procedures=procedures,
+            recordings=recordings,
+            translations=translations,
             total_users=total_users,
             total_procedures=total_procedures,
             total_steps=total_steps,
-            total_warnings=total_warnings
+            total_warnings=total_warnings,
+            total_recordings=total_recordings,
+            total_translations=total_translations
         )
     finally:
         if cursor:
             cursor.close()
         if conn:
             conn.close()
+
+
+# ------------------------------------------------------------------
+# ADMIN ACTIONS: delete user, procedure, recording, translation
+# ------------------------------------------------------------------
+@app.route("/admin/delete-user/<int:user_id>", methods=["POST"])
+@admin_required
+def admin_delete_user(user_id):
+    conn = None
+    cursor = None
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute("SELECT role FROM users WHERE user_id = %s", (user_id,))
+        u = cursor.fetchone()
+        if not u:
+            flash("User not found.", "error")
+            return redirect(url_for("admin_dashboard"))
+        if u["role"] == "admin":
+            flash("Cannot delete an admin account.", "error")
+            return redirect(url_for("admin_dashboard"))
+
+        # remove recording files from disk
+        cursor.execute("SELECT path FROM recordings WHERE user_id = %s", (user_id,))
+        for rec in cursor.fetchall():
+            _safe_remove(os.path.join(os.getcwd(), "static", "recordings", rec["path"]))
+
+        cursor.execute("DELETE FROM users WHERE user_id = %s", (user_id,))
+        conn.commit()
+        flash("User and all their data deleted.", "success")
+    except Exception as e:
+        log.exception("Admin delete user error")
+        flash("Could not delete user.", "error")
+    finally:
+        if cursor:
+            cursor.close()
+        if conn:
+            conn.close()
+    return redirect(url_for("admin_dashboard"))
+
+
+@app.route("/admin/delete-procedure/<int:procedure_id>", methods=["POST"])
+@admin_required
+def admin_delete_procedure(procedure_id):
+    conn = None
+    cursor = None
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        cursor.execute("DELETE FROM procedures WHERE procedure_id = %s", (procedure_id,))
+        conn.commit()
+        flash("Procedure deleted.", "success")
+    except Exception as e:
+        log.exception("Admin delete procedure error")
+        flash("Could not delete procedure.", "error")
+    finally:
+        if cursor:
+            cursor.close()
+        if conn:
+            conn.close()
+    return redirect(url_for("admin_dashboard"))
+
+
+@app.route("/admin/recording/<int:recording_id>")
+@admin_required
+def admin_recording_file(recording_id):
+    conn = None
+    cursor = None
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute(
+            "SELECT filename, path FROM recordings WHERE recording_id = %s",
+            (recording_id,)
+        )
+        rec = cursor.fetchone()
+    finally:
+        if cursor:
+            cursor.close()
+        if conn:
+            conn.close()
+
+    if not rec:
+        return jsonify({"error": "Not found"}), 404
+
+    fpath = os.path.join(os.getcwd(), "static", "recordings", rec["path"])
+    if not os.path.exists(fpath):
+        return jsonify({"error": "File missing"}), 404
+
+    as_dl = request.args.get("download") == "1"
+    return send_file(fpath, as_attachment=as_dl, download_name=rec["filename"])
+
+
+@app.route("/admin/delete-recording/<int:recording_id>", methods=["POST"])
+@admin_required
+def admin_delete_recording(recording_id):
+    conn = None
+    cursor = None
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute("SELECT path FROM recordings WHERE recording_id = %s", (recording_id,))
+        rec = cursor.fetchone()
+        if rec:
+            fpath = os.path.join(os.getcwd(), "static", "recordings", rec["path"])
+            _safe_remove(fpath)
+            cursor.execute("DELETE FROM recordings WHERE recording_id = %s", (recording_id,))
+            conn.commit()
+            flash("Recording deleted.", "success")
+        else:
+            flash("Recording not found.", "error")
+    except Exception as e:
+        log.exception("Admin delete recording error")
+        flash("Could not delete recording.", "error")
+    finally:
+        if cursor:
+            cursor.close()
+        if conn:
+            conn.close()
+    return redirect(url_for("admin_dashboard"))
+
+
+@app.route("/admin/delete-translation/<int:translation_id>", methods=["POST"])
+@admin_required
+def admin_delete_translation(translation_id):
+    conn = None
+    cursor = None
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        cursor.execute("DELETE FROM translations WHERE translation_id = %s", (translation_id,))
+        conn.commit()
+        flash("Translation deleted.", "success")
+    except Exception as e:
+        log.exception("Admin delete translation error")
+        flash("Could not delete translation.", "error")
+    finally:
+        if cursor:
+            cursor.close()
+        if conn:
+            conn.close()
+    return redirect(url_for("admin_dashboard"))
 
 
 @app.route("/translator")
@@ -1491,15 +1661,22 @@ def view_procedure(procedure_id):
         conn = get_db_connection()
         cursor = conn.cursor(dictionary=True)
 
-        cursor.execute(
-            "SELECT * FROM procedures WHERE procedure_id = %s AND user_id = %s",
-            (procedure_id, session["user_id"])
-        )
+        # Admin can view any procedure; normal user only their own
+        if session.get("user_role") == "admin":
+            cursor.execute(
+                "SELECT * FROM procedures WHERE procedure_id = %s",
+                (procedure_id,)
+            )
+        else:
+            cursor.execute(
+                "SELECT * FROM procedures WHERE procedure_id = %s AND user_id = %s",
+                (procedure_id, session["user_id"])
+            )
         procedure = cursor.fetchone()
 
         if not procedure:
             flash(t("not_found"), "error")
-            return redirect(url_for("dashboard"))
+            return redirect(url_for("admin_dashboard" if session.get("user_role") == "admin" else "dashboard"))
 
         cursor.execute(
             "SELECT * FROM procedure_steps WHERE procedure_id = %s ORDER BY step_number",
@@ -1513,11 +1690,18 @@ def view_procedure(procedure_id):
         )
         warnings = cursor.fetchall()
 
-        cursor.execute(
-            "SELECT recording_id, filename, duration_sec, created_at FROM recordings "
-            "WHERE user_id=%s ORDER BY created_at DESC LIMIT 50",
-            (session["user_id"],)
-        )
+        if session.get("user_role") == "admin":
+            cursor.execute(
+                "SELECT recording_id, filename, duration_sec, created_at FROM recordings "
+                "WHERE user_id=%s ORDER BY created_at DESC LIMIT 50",
+                (procedure["user_id"],)
+            )
+        else:
+            cursor.execute(
+                "SELECT recording_id, filename, duration_sec, created_at FROM recordings "
+                "WHERE user_id=%s ORDER BY created_at DESC LIMIT 50",
+                (session["user_id"],)
+            )
         recordings = cursor.fetchall()
 
         keywords = nlp_extract_keywords(procedure["original_text"] or "")

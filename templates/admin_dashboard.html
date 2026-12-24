@@ -17,6 +17,7 @@
             --accent-indigo: #6366f1;
             --accent-green: #10b981;
             --accent-amber: #f59e0b;
+            --accent-red: #ef4444;
             --radius-md: 12px;
             --radius-lg: 16px;
         }
@@ -42,22 +43,21 @@
         }
         .brand a { color: #fff; font-size: 20px; font-weight: 800; text-decoration: none; }
         .navbar nav { display: flex; gap: 14px; flex-wrap: wrap; }
-        .navbar nav a { color: var(--text-secondary); text-decoration: none; font-size: 13.5px; padding: 6px 10px; border-radius: 8px; }
+        .navbar nav a {
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 13.5px;
+            padding: 6px 10px;
+            border-radius: 8px;
+        }
         .navbar nav a:hover { background: var(--bg-elevated); color: #fff; }
+        .navbar nav a.active { background: var(--accent-blue); color: #fff; }
 
         .container { flex: 1; max-width: 1180px; width: 100%; margin: 24px auto; padding: 0 20px 40px; }
-        .banner {
-            background: linear-gradient(90deg, rgba(127,29,29,0.4), rgba(30,41,59,0.8));
-            border: 1px solid rgba(239,68,68,0.4);
-            color: #fecaca;
-            padding: 12px 16px;
-            border-radius: var(--radius-md);
-            font-size: 13px;
-            margin-bottom: 22px;
-        }
+
         .stats-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
             gap: 16px;
             margin-bottom: 26px;
         }
@@ -66,17 +66,16 @@
             border: 1px solid var(--border-subtle);
             border-radius: var(--radius-md);
             padding: 20px;
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
         }
-        .stat-label { font-size: 11.5px; text-transform: uppercase; color: var(--text-secondary); font-weight: 700; margin-bottom: 8px; }
+        .stat-label {
+            font-size: 11.5px;
+            text-transform: uppercase;
+            color: var(--text-secondary);
+            font-weight: 700;
+            margin-bottom: 8px;
+            letter-spacing: 0.5px;
+        }
         .stat-value { font-size: 32px; font-weight: 800; color: #fff; }
-        .stat-icon { width: 42px; height: 42px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 20px; }
-        .stat-icon.blue { background: rgba(59,130,246,0.15); color: #60a5fa; }
-        .stat-icon.purple { background: rgba(99,102,241,0.15); color: #a78bfa; }
-        .stat-icon.amber { background: rgba(245,158,11,0.15); color: #fbbf24; }
-        .stat-icon.green { background: rgba(16,185,129,0.15); color: #34d399; }
 
         .panel {
             background: var(--bg-surface);
@@ -84,6 +83,7 @@
             border-radius: var(--radius-lg);
             padding: 24px;
             margin-bottom: 26px;
+            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.3);
         }
         .panel-header {
             display: flex;
@@ -92,8 +92,22 @@
             margin-bottom: 18px;
             padding-bottom: 14px;
             border-bottom: 1px solid var(--border-subtle);
+            gap: 10px;
+            flex-wrap: wrap;
         }
-        .panel-header h2 { font-size: 17px; color: #fff; display: flex; align-items: center; gap: 8px; }
+        .panel-header h2 { font-size: 17px; color: #fff; font-weight: 700; }
+        .count-pill {
+            background: var(--bg-elevated);
+            color: var(--text-secondary);
+            font-size: 12px;
+            font-weight: 700;
+            padding: 3px 10px;
+            border-radius: 999px;
+            border: 1px solid var(--border-subtle);
+            margin-left: 8px;
+        }
+
+        .table-wrap { overflow-x: auto; }
         .table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
         .table th {
             background: var(--bg-input);
@@ -103,6 +117,8 @@
             border-bottom: 1px solid var(--border-subtle);
             font-size: 11px;
             text-transform: uppercase;
+            letter-spacing: 0.5px;
+            white-space: nowrap;
         }
         .table td {
             padding: 12px;
@@ -110,20 +126,83 @@
             color: var(--text-primary);
             vertical-align: top;
         }
+        .table tr:hover td { background: rgba(59, 130, 246, 0.04); }
+
         .badge {
             display: inline-block;
             padding: 3px 10px;
             border-radius: 999px;
             font-size: 11px;
             font-weight: 700;
-            background: rgba(59,130,246,0.18);
+            background: rgba(59, 130, 246, 0.18);
             color: #93c5fd;
+            text-transform: capitalize;
         }
+        .badge.admin { background: rgba(239, 68, 68, 0.18); color: #fca5a5; }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            color: #fff;
+            padding: 7px 12px;
+            border-radius: 8px;
+            border: none;
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 12px;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .btn:hover { transform: translateY(-1px); }
+        .btn.secondary {
+            background: var(--bg-elevated);
+            color: #e2e8f0;
+            border: 1px solid var(--border-subtle);
+        }
+        .btn.danger {
+            background: rgba(239, 68, 68, 0.18);
+            color: #fca5a5;
+            border: 1px solid rgba(239, 68, 68, 0.4);
+        }
+        .btn.danger:hover { background: rgba(239, 68, 68, 0.3); }
+
+        .rec-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 14px;
+        }
+        .rec-card {
+            background: var(--bg-input);
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .rec-name { font-size: 13.5px; font-weight: 700; color: #fff; word-break: break-word; }
+        .rec-meta { font-size: 12px; color: var(--text-secondary); }
+        .rec-owner { font-size: 12px; color: #93c5fd; font-weight: 600; }
+        audio { width: 100%; height: 36px; border-radius: 6px; }
+        .rec-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+        .empty {
+            color: var(--text-secondary);
+            font-size: 13.5px;
+            padding: 14px 0;
+            text-align: center;
+        }
+
+        .actions-cell { display: flex; gap: 6px; flex-wrap: wrap; }
+
         @media (max-width: 600px) {
             .navbar { flex-direction: column; align-items: flex-start; padding: 12px 16px; }
             .container { padding: 0 14px 30px; }
-            .panel { padding: 18px; }
+            .panel { padding: 16px; }
             .table { font-size: 12.5px; }
+            .stat-value { font-size: 26px; }
         }
     </style>
 </head>
@@ -131,104 +210,210 @@
     <header class="navbar">
         <div class="brand"><a href="/">V2P</a></div>
         <nav>
-            <a href="/voice-to-procedure">🎙️ {{ t('speak') }}</a>
-            <a href="/translator">🌐 {{ t('friend_translator') }}</a>
-            <a href="/dashboard">📊 {{ t('dashboard') }}</a>
-            <a href="/admin">🛡️ {{ t('admin_dashboard') }}</a>
-            <a href="/logout">🚪 {{ t('logout') }}</a>
+            <a href="/voice-to-procedure">{{ t('speak') }}</a>
+            <a href="/translator">{{ t('friend_translator') }}</a>
+            <a href="/dashboard">{{ t('dashboard') }}</a>
+            <a href="/admin" class="active">{{ t('admin_dashboard') }}</a>
+            <a href="/logout">{{ t('logout') }}</a>
         </nav>
     </header>
 
     <main class="container">
-        <div class="banner">🔒 {{ t('sensitive_area') }}</div>
-
         <section class="stats-grid">
             <div class="stat-card">
-                <div>
-                    <div class="stat-label">{{ t('total_users') }}</div>
-                    <div class="stat-value">{{ total_users }}</div>
-                </div>
-                <div class="stat-icon blue">👥</div>
+                <div class="stat-label">{{ t('total_users') }}</div>
+                <div class="stat-value">{{ total_users }}</div>
             </div>
             <div class="stat-card">
-                <div>
-                    <div class="stat-label">{{ t('total_procedures') }}</div>
-                    <div class="stat-value">{{ total_procedures }}</div>
-                </div>
-                <div class="stat-icon purple">📋</div>
+                <div class="stat-label">{{ t('total_procedures') }}</div>
+                <div class="stat-value">{{ total_procedures }}</div>
             </div>
             <div class="stat-card">
-                <div>
-                    <div class="stat-label">{{ t('steps') }}</div>
-                    <div class="stat-value">{{ total_steps }}</div>
-                </div>
-                <div class="stat-icon amber">🪜</div>
+                <div class="stat-label">{{ t('steps') }}</div>
+                <div class="stat-value">{{ total_steps }}</div>
             </div>
             <div class="stat-card">
-                <div>
-                    <div class="stat-label">{{ t('warnings') }}</div>
-                    <div class="stat-value">{{ total_warnings }}</div>
-                </div>
-                <div class="stat-icon green">⚠️</div>
+                <div class="stat-label">{{ t('warnings') }}</div>
+                <div class="stat-value">{{ total_warnings }}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">{{ t('recordings') }}</div>
+                <div class="stat-value">{{ total_recordings }}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">{{ t('saved_translations') }}</div>
+                <div class="stat-value">{{ total_translations }}</div>
             </div>
         </section>
 
         <section class="panel">
             <div class="panel-header">
-                <h2>👥 {{ t('all_users') }} ({{ users|length }})</h2>
+                <h2>{{ t('all_users') }} <span class="count-pill">{{ users|length }}</span></h2>
             </div>
-            <table class="table">
-                <thead>
-                    <tr>
-                        <th>ID</th>
-                        <th>{{ t('name') }}</th>
-                        <th>{{ t('email') }}</th>
-                        <th>{{ t('role') }}</th>
-                        <th>{{ t('language') }}</th>
-                        <th>{{ t('created') }}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for u in users %}
-                    <tr>
-                        <td>{{ u.user_id }}</td>
-                        <td>{{ u.name }}</td>
-                        <td>{{ u.email }}</td>
-                        <td><span class="badge">{{ u.role }}</span></td>
-                        <td>{{ (u.language or 'en')|upper }}</td>
-                        <td>{{ u.created_at }}</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>{{ t('name') }}</th>
+                            <th>{{ t('email') }}</th>
+                            <th>{{ t('role') }}</th>
+                            <th>{{ t('language') }}</th>
+                            <th>{{ t('created') }}</th>
+                            <th>{{ t('action') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for u in users %}
+                        <tr>
+                            <td>{{ u.user_id }}</td>
+                            <td>{{ u.name }}</td>
+                            <td>{{ u.email }}</td>
+                            <td>
+                                <span class="badge {% if u.role == 'admin' %}admin{% endif %}">{{ u.role }}</span>
+                            </td>
+                            <td>{{ (u.language or 'en')|upper }}</td>
+                            <td>{{ u.created_at }}</td>
+                            <td>
+                                <div class="actions-cell">
+                                    {% if u.role != 'admin' %}
+                                    <form method="POST"
+                                          action="{{ url_for('admin_delete_user', user_id=u.user_id) }}"
+                                          onsubmit="return confirm('Delete user {{ u.name }} and all their data?');"
+                                          style="display:inline;">
+                                        <button class="btn danger" type="submit">{{ t('delete') }}</button>
+                                    </form>
+                                    {% else %}
+                                    <span class="rec-meta">Protected</span>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
         </section>
 
         <section class="panel">
             <div class="panel-header">
-                <h2>📋 {{ t('all_procedures') }} ({{ procedures|length }})</h2>
+                <h2>{{ t('all_procedures') }} <span class="count-pill">{{ procedures|length }}</span></h2>
             </div>
-            <table class="table">
-                <thead>
-                    <tr>
-                        <th>ID</th>
-                        <th>{{ t('title_col') }}</th>
-                        <th>{{ t('category_col') }}</th>
-                        <th>User</th>
-                        <th>{{ t('created') }}</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for p in procedures %}
-                    <tr>
-                        <td>{{ p.procedure_id }}</td>
-                        <td>{{ p.title }}</td>
-                        <td>{{ p.category or '-' }}</td>
-                        <td>{{ p.user_name }}</td>
-                        <td>{{ p.created_at }}</td>
-                    </tr>
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>{{ t('title_col') }}</th>
+                            <th>{{ t('category_col') }}</th>
+                            <th>User</th>
+                            <th>{{ t('created') }}</th>
+                            <th>{{ t('action') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in procedures %}
+                        <tr>
+                            <td>{{ p.procedure_id }}</td>
+                            <td>{{ p.title }}</td>
+                            <td>{{ p.category or '-' }}</td>
+                            <td>{{ p.user_name }}</td>
+                            <td>{{ p.created_at }}</td>
+                            <td>
+                                <div class="actions-cell">
+                                    <a class="btn secondary"
+                                       href="{{ url_for('view_procedure', procedure_id=p.procedure_id) }}">
+                                        {{ t('view') }}
+                                    </a>
+                                    <form method="POST"
+                                          action="{{ url_for('admin_delete_procedure', procedure_id=p.procedure_id) }}"
+                                          onsubmit="return confirm('Delete procedure {{ p.title }}?');"
+                                          style="display:inline;">
+                                        <button class="btn danger" type="submit">{{ t('delete') }}</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="panel-header">
+                <h2>{{ t('recordings') }} <span class="count-pill">{{ recordings|length }}</span></h2>
+            </div>
+            {% if recordings %}
+                <div class="rec-grid">
+                    {% for r in recordings %}
+                    <div class="rec-card">
+                        <div class="rec-name">{{ r.filename or ('Recording #' ~ r.recording_id) }}</div>
+                        <div class="rec-owner">User: {{ r.user_name or ('User #' ~ r.user_id) }}</div>
+                        <div class="rec-meta">
+                            {{ t('created') }}: {{ r.created_at }} | {{ r.duration_sec or 0 }}s
+                        </div>
+                        <audio controls preload="none"
+                               src="{{ url_for('admin_recording_file', recording_id=r.recording_id) }}"></audio>
+                        <div class="rec-actions">
+                            <a class="btn secondary"
+                               href="{{ url_for('admin_recording_file', recording_id=r.recording_id, download=1) }}">
+                                {{ t('download_txt') }}
+                            </a>
+                            <form method="POST"
+                                  action="{{ url_for('admin_delete_recording', recording_id=r.recording_id) }}"
+                                  onsubmit="return confirm('Delete this recording?');"
+                                  style="display:inline;">
+                                <button class="btn danger" type="submit">{{ t('delete') }}</button>
+                            </form>
+                        </div>
+                    </div>
                     {% endfor %}
-                </tbody>
-            </table>
+                </div>
+            {% else %}
+                <p class="empty">No recordings from any user yet.</p>
+            {% endif %}
+        </section>
+
+        <section class="panel">
+            <div class="panel-header">
+                <h2>{{ t('saved_translations') }} <span class="count-pill">{{ translations|length }}</span></h2>
+            </div>
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>User</th>
+                            <th>Source</th>
+                            <th>Translated</th>
+                            <th>Languages</th>
+                            <th>{{ t('created') }}</th>
+                            <th>{{ t('action') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for tr in translations %}
+                        <tr>
+                            <td>{{ tr.translation_id }}</td>
+                            <td>{{ tr.user_name or ('User #' ~ tr.user_id) }}</td>
+                            <td>{{ tr.source_text[:60] }}{% if tr.source_text|length > 60 %}...{% endif %}</td>
+                            <td>{{ tr.translated_text[:60] }}{% if tr.translated_text|length > 60 %}...{% endif %}</td>
+                            <td>{{ (tr.source_lang or 'auto')|upper }} to {{ (tr.target_lang or 'en')|upper }}</td>
+                            <td>{{ tr.created_at }}</td>
+                            <td>
+                                <form method="POST"
+                                      action="{{ url_for('admin_delete_translation', translation_id=tr.translation_id) }}"
+                                      onsubmit="return confirm('Delete this translation?');"
+                                      style="display:inline;">
+                                    <button class="btn danger" type="submit">{{ t('delete') }}</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
         </section>
     </main>
 </body>

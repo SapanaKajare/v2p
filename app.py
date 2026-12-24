@@ -615,7 +615,6 @@ def login_required(fn):
     return wrapper
 
 
-# Sensitive routes require fresh password confirmation on EVERY visit
 SENSITIVE_PREFIXES = ("/dashboard", "/admin")
 
 
@@ -631,7 +630,6 @@ def sensitive_login_required(fn):
             return redirect(url_for("login", next=request.path))
         if _needs_reauth():
             return redirect(url_for("login", next=request.path))
-        # Consume the flag → must confirm again on next visit
         session["sensitive_ok"] = False
         return fn(*args, **kwargs)
     return wrapper
@@ -715,7 +713,6 @@ def transcribe_audio_file(path, lang="en"):
     langs_to_try = [selected, "en-US", "hi-IN", "mr-IN", "es-ES", "fr-FR"]
     ordered = list(dict.fromkeys(langs_to_try))
 
-    # 25-second chunks keep every Google Speech request fast
     CHUNK_MS = 25000
     total_ms = len(sound)
     all_text = []
@@ -826,6 +823,7 @@ def handle_http_exception(e):
             or request.path.startswith("/recording") or request.is_json:
         return jsonify({"error": e.description}), e.code
     return e
+
 
 @app.errorhandler(Exception)
 def handle_generic_exception(e):
@@ -1122,7 +1120,6 @@ def register():
             new_user_id = cursor.lastrowid
             conn.commit()
 
-            # One-time auto-login → open V2P directly after registration
             session.permanent = True
             session["user_id"] = new_user_id
             session["user_name"] = name
@@ -1152,7 +1149,6 @@ def login():
         email = request.form.get("email", "").strip().lower()
         password = request.form.get("password", "")
 
-        # Admin shortcut
         if email == getattr(Config, "ADMIN_EMAIL", None) and \
                 password == getattr(Config, "ADMIN_PASSWORD", None):
             session.permanent = True
@@ -1535,6 +1531,13 @@ def procedure_result(procedure_id):
         )
         warnings = cursor.fetchall()
 
+        cursor.execute(
+            "SELECT recording_id, filename, duration_sec, created_at FROM recordings "
+            "WHERE user_id=%s ORDER BY created_at DESC LIMIT 50",
+            (session["user_id"],)
+        )
+        recordings = cursor.fetchall()
+
         keywords = nlp_extract_keywords(procedure["original_text"] or "")
 
         return render_template(
@@ -1542,7 +1545,8 @@ def procedure_result(procedure_id):
             procedure=procedure,
             steps=steps,
             warnings=warnings,
-            keywords=keywords
+            keywords=keywords,
+            recordings=recordings
         )
     finally:
         if cursor:
@@ -1582,11 +1586,19 @@ def view_procedure(procedure_id):
         )
         warnings = cursor.fetchall()
 
+        cursor.execute(
+            "SELECT recording_id, filename, duration_sec, created_at FROM recordings "
+            "WHERE user_id=%s ORDER BY created_at DESC LIMIT 50",
+            (session["user_id"],)
+        )
+        recordings = cursor.fetchall()
+
         return render_template(
             "view_procedure.html",
             procedure=procedure,
             steps=steps,
-            warnings=warnings
+            warnings=warnings,
+            recordings=recordings
         )
     finally:
         if cursor:

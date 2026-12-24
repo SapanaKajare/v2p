@@ -14,16 +14,38 @@
     <link rel="apple-touch-icon" href="/static/icon-192.png">
 
     <style>
+        :root {
+            --bg-0: #05070d;
+            --bg-1: #0b0f19;
+            --bg-2: #111827;
+            --line: #1f2937;
+            --line-strong: #374151;
+            --text: #e5e7eb;
+            --text-dim: #9ca3af;
+            --accent: #2563eb;
+            --accent-2: #1d4ed8;
+            --accent-soft: #60a5fa;
+            --danger: #ef4444;
+            --danger-2: #b91c1c;
+            --ok: #22c55e;
+            --radius: 12px;
+            --radius-sm: 10px;
+            --safe-b: env(safe-area-inset-bottom, 0px);
+        }
+
         * { margin: 0; padding: 0; box-sizing: border-box; }
 
         html, body {
             height: 100%;
             overflow: hidden;
-            background: radial-gradient(circle at 50% 35%, #0f1b3d 0%, #05070d 55%, #000 100%);
-            color: #e5e7eb;
-            font-family: "Segoe UI", Arial, sans-serif;
+            background: radial-gradient(circle at 50% 35%, #0f1b3d 0%, var(--bg-0) 55%, #000 100%);
+            color: var(--text);
+            font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            text-rendering: optimizeLegibility;
         }
 
+        /* ---------- App shell ---------- */
         .app {
             height: 100vh;
             height: 100dvh;
@@ -31,11 +53,12 @@
             flex-direction: column;
             align-items: center;
             justify-content: space-between;
-            padding: 8px 14px calc(12px + env(safe-area-inset-bottom));
+            padding: 8px 14px calc(12px + var(--safe-b));
+            gap: 8px;
             overflow: hidden;
-            gap: 6px;
         }
 
+        /* ---------- Top bar ---------- */
         .topbar {
             width: 100%;
             max-width: 760px;
@@ -45,20 +68,47 @@
             gap: 8px;
             flex-shrink: 0;
         }
-        .brand { color: #fff; font-size: 20px; font-weight: 800; letter-spacing: 1px; }
-        .topbar-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-        .topbar-right a { color: #9ca3af; text-decoration: none; font-size: 12.5px; }
-        .topbar-right a:hover { color: #60a5fa; }
+        .brand {
+            color: #fff;
+            font-size: 20px;
+            font-weight: 800;
+            letter-spacing: 1px;
+        }
+        .topbar-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+        .topbar-right a {
+            color: var(--text-dim);
+            text-decoration: none;
+            font-size: 12.5px;
+            padding: 4px 2px;
+            border-radius: 6px;
+            transition: color .15s ease;
+        }
+        .topbar-right a:hover,
+        .topbar-right a:focus-visible { color: var(--accent-soft); outline: none; }
 
         .lang-select {
-            background: #0b0f19;
-            color: #e5e7eb;
-            border: 1px solid #374151;
+            background: var(--bg-1);
+            color: var(--text);
+            border: 1px solid var(--line-strong);
             border-radius: 8px;
             padding: 5px 8px;
             font-size: 12px;
+            cursor: pointer;
+            transition: border-color .15s ease, box-shadow .15s ease;
+        }
+        .lang-select:focus-visible {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(37,99,235,.3);
         }
 
+        /* ---------- Tabs ---------- */
         .tabs {
             display: flex;
             width: 100%;
@@ -68,11 +118,11 @@
         }
         .tab {
             flex: 1;
-            background: #111827;
-            border: 1px solid #1f2937;
+            background: var(--bg-2);
+            border: 1px solid var(--line);
             color: #cbd5e1;
-            padding: 8px 6px;
-            border-radius: 10px;
+            padding: 9px 6px;
+            border-radius: var(--radius-sm);
             cursor: pointer;
             font-size: 12px;
             font-weight: 700;
@@ -80,13 +130,21 @@
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
+            transition: background .15s ease, border-color .15s ease, color .15s ease;
+            user-select: none;
+        }
+        .tab:hover { border-color: var(--line-strong); }
+        .tab:focus-visible {
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(37,99,235,.35);
         }
         .tab.active {
-            background: #2563eb;
-            border-color: #2563eb;
+            background: var(--accent);
+            border-color: var(--accent);
             color: #fff;
         }
 
+        /* ---------- Assistant stage ---------- */
         .assistant {
             flex: 1;
             display: flex;
@@ -99,66 +157,101 @@
             min-height: 0;
         }
 
+        .panel { display: none; width: 100%; flex-direction: column; align-items: center; }
+        .panel.active { display: flex; }
+
+        /* ---------- Voice orb ---------- */
         .orb {
             position: relative;
             width: 190px;
             height: 190px;
             border-radius: 50%;
-            background: radial-gradient(circle at 30% 30%, #3b82f6, #1d4ed8 45%, #0b0f19 85%);
+            background: radial-gradient(circle at 30% 30%, #3b82f6, var(--accent-2) 45%, var(--bg-1) 85%);
             display: flex;
             align-items: center;
             justify-content: center;
             cursor: pointer;
+            border: none;
+            color: inherit;
             box-shadow:
-                0 0 40px rgba(59,130,246,0.45),
-                0 0 100px rgba(59,130,246,0.25),
-                inset 0 0 50px rgba(255,255,255,0.08);
-            transition: transform 0.2s ease;
+                0 0 40px rgba(59,130,246,.45),
+                0 0 100px rgba(59,130,246,.25),
+                inset 0 0 50px rgba(255,255,255,.08);
+            transition: transform .15s ease, box-shadow .2s ease, background .2s ease;
             user-select: none;
             flex-shrink: 0;
         }
-        .orb.recording {
-            background: radial-gradient(circle at 30% 30%, #ef4444, #b91c1c 45%, #0b0f19 85%);
+        .orb:hover { transform: scale(1.02); }
+        .orb:focus-visible {
+            outline: none;
             box-shadow:
-                0 0 60px rgba(239,68,68,0.6),
-                0 0 140px rgba(239,68,68,0.4);
+                0 0 0 4px rgba(96,165,250,.6),
+                0 0 40px rgba(59,130,246,.45);
+        }
+        .orb[disabled] {
+            opacity: .45;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .orb.recording {
+            background: radial-gradient(circle at 30% 30%, var(--danger), var(--danger-2) 45%, var(--bg-1) 85%);
+            box-shadow:
+                0 0 60px rgba(239,68,68,.6),
+                0 0 140px rgba(239,68,68,.4);
             animation: orbPulse 1.4s infinite;
         }
         @keyframes orbPulse {
-            0% { box-shadow: 0 0 0 0 rgba(239,68,68,0.6), 0 0 60px rgba(239,68,68,0.6); }
-            70% { box-shadow: 0 0 0 26px rgba(239,68,68,0), 0 0 100px rgba(239,68,68,0.4); }
-            100% { box-shadow: 0 0 0 0 rgba(239,68,68,0), 0 0 60px rgba(239,68,68,0.6); }
+            0%   { box-shadow: 0 0 0 0 rgba(239,68,68,.6), 0 0 60px rgba(239,68,68,.6); }
+            70%  { box-shadow: 0 0 0 26px rgba(239,68,68,0), 0 0 100px rgba(239,68,68,.4); }
+            100% { box-shadow: 0 0 0 0 rgba(239,68,68,0), 0 0 60px rgba(239,68,68,.6); }
         }
-        .orb .mic-icon { font-size: 68px; }
+        .orb .mic-icon {
+            font-size: 68px;
+            line-height: 1;
+            pointer-events: none;
+        }
 
         .ring {
             position: absolute;
             inset: -16px;
             border-radius: 50%;
-            border: 2px solid rgba(59,130,246,0.35);
+            border: 2px solid rgba(59,130,246,.35);
             animation: ringRotate 9s linear infinite;
             pointer-events: none;
         }
         .ring.two {
             inset: -32px;
-            border-color: rgba(59,130,246,0.15);
+            border-color: rgba(59,130,246,.15);
             animation-duration: 15s;
             animation-direction: reverse;
         }
         @keyframes ringRotate {
             from { transform: rotate(0deg); }
-            to { transform: rotate(360deg); }
+            to   { transform: rotate(360deg); }
         }
 
+        /* ---------- Status + waveform ---------- */
         .status {
             margin-top: 12px;
             font-size: 15px;
             font-weight: 600;
             color: #93c5fd;
             text-align: center;
-            min-height: 18px;
+            min-height: 20px;
+            transition: color .2s ease;
         }
         .status.recording { color: #fca5a5; }
+        .status.ok { color: #86efac; }
+        .status.error { color: #fca5a5; }
+
+        .timer {
+            margin-top: 2px;
+            font-size: 12.5px;
+            font-variant-numeric: tabular-nums;
+            color: var(--text-dim);
+            min-height: 16px;
+        }
 
         .waveform {
             display: flex;
@@ -166,28 +259,61 @@
             align-items: flex-end;
             height: 24px;
             margin-top: 6px;
-            opacity: 0.15;
-            transition: opacity 0.3s;
+            opacity: .15;
+            transition: opacity .3s ease;
         }
         .waveform.active { opacity: 1; }
         .waveform span {
             width: 5px;
             border-radius: 3px;
-            background: linear-gradient(180deg, #60a5fa, #1d4ed8);
+            background: linear-gradient(180deg, var(--accent-soft), var(--accent-2));
             height: 8px;
         }
         .waveform.active span { animation: wave 1s infinite ease-in-out; }
         .waveform span:nth-child(1) { animation-delay: 0s; }
-        .waveform span:nth-child(2) { animation-delay: 0.1s; }
-        .waveform span:nth-child(3) { animation-delay: 0.2s; }
-        .waveform span:nth-child(4) { animation-delay: 0.3s; }
-        .waveform span:nth-child(5) { animation-delay: 0.4s; }
-        .waveform span:nth-child(6) { animation-delay: 0.3s; }
-        .waveform span:nth-child(7) { animation-delay: 0.2s; }
-        .waveform span:nth-child(8) { animation-delay: 0.1s; }
+        .waveform span:nth-child(2) { animation-delay: .1s; }
+        .waveform span:nth-child(3) { animation-delay: .2s; }
+        .waveform span:nth-child(4) { animation-delay: .3s; }
+        .waveform span:nth-child(5) { animation-delay: .4s; }
+        .waveform span:nth-child(6) { animation-delay: .3s; }
+        .waveform span:nth-child(7) { animation-delay: .2s; }
+        .waveform span:nth-child(8) { animation-delay: .1s; }
         .waveform span:nth-child(9) { animation-delay: 0s; }
-        @keyframes wave { 0%, 100% { height: 8px; } 50% { height: 22px; } }
+        @keyframes wave { 0%,100% { height: 8px; } 50% { height: 22px; } }
 
+        /* ---------- Upload / manual panels ---------- */
+        .upload-label {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+            text-align: center;
+            background: #1f2937;
+            border: 1px dashed #4b5563;
+            padding: 16px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            color: #cbd5e1;
+            font-size: 13px;
+            transition: border-color .15s ease, background .15s ease;
+        }
+        .upload-label:hover { border-color: var(--accent-soft); background: #232f42; }
+        .upload-label:focus-within {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(37,99,235,.3);
+        }
+        .upload-hint {
+            margin-top: 8px;
+            font-size: 12px;
+            color: var(--text-dim);
+            text-align: center;
+            min-height: 16px;
+            word-break: break-word;
+        }
+
+        /* ---------- Bottom panel ---------- */
         .bottom-panel {
             width: 100%;
             max-width: 700px;
@@ -198,85 +324,113 @@
         }
         .bottom-panel form { display: flex; flex-direction: column; gap: 6px; }
 
+        .transcript-wrap { position: relative; }
         .transcript-box {
             width: 100%;
-            background: #0b0f19;
-            border: 1px solid #374151;
-            border-radius: 10px;
-            padding: 8px 10px;
+            background: var(--bg-1);
+            border: 1px solid var(--line-strong);
+            border-radius: var(--radius-sm);
+            padding: 10px 12px 22px;
             font-size: 13px;
-            color: #e5e7eb;
+            color: var(--text);
             resize: none;
-            height: 50px;
+            height: 56px;
+            max-height: 140px;
             outline: none;
             font-family: inherit;
+            line-height: 1.45;
+            transition: border-color .15s ease, box-shadow .15s ease;
+        }
+        .transcript-box::placeholder { color: #6b7280; }
+        .transcript-box:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(37,99,235,.25);
+        }
+        .char-count {
+            position: absolute;
+            right: 10px;
+            bottom: 6px;
+            font-size: 11px;
+            color: #6b7280;
+            font-variant-numeric: tabular-nums;
+            pointer-events: none;
         }
 
         .error-box {
             background: #450a0a;
-            border: 1px solid #b91c1c;
+            border: 1px solid var(--danger-2);
             color: #fecaca;
-            padding: 6px 10px;
+            padding: 8px 10px;
             border-radius: 8px;
             font-size: 12px;
             display: none;
             white-space: pre-wrap;
             word-break: break-word;
+            line-height: 1.4;
         }
+        .error-box.visible { display: block; }
 
-        .row-actions {
-            display: flex;
-            gap: 8px;
-            width: 100%;
-        }
+        .row-actions { display: flex; gap: 8px; width: 100%; }
         .btn {
             flex: 1;
-            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            background: linear-gradient(135deg, var(--accent), var(--accent-2));
             color: #fff;
-            padding: 11px 14px;
+            padding: 12px 14px;
             border: none;
-            border-radius: 10px;
+            border-radius: var(--radius-sm);
             font-size: 13.5px;
             font-weight: 700;
             cursor: pointer;
-            box-shadow: 0 6px 18px rgba(37,99,235,0.35);
+            box-shadow: 0 6px 18px rgba(37,99,235,.35);
             text-align: center;
             text-decoration: none;
+            transition: transform .1s ease, box-shadow .15s ease, opacity .15s ease;
         }
+        .btn:hover { box-shadow: 0 8px 22px rgba(37,99,235,.45); }
+        .btn:active { transform: scale(.99); }
+        .btn:focus-visible {
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(96,165,250,.6);
+        }
+        .btn[disabled] {
+            opacity: .6;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .spinner {
+            width: 15px;
+            height: 15px;
+            border: 2px solid rgba(255,255,255,.35);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin .7s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
 
         audio { display: none; }
-        input[type="file"] { display: none; }
-
-        .upload-panel { display: none; flex-direction: column; gap: 6px; width: 100%; }
-        .upload-panel.active { display: flex; }
-        .manual-panel { display: none; flex-direction: column; gap: 6px; width: 100%; }
-        .manual-panel.active { display: flex; }
-        .voice-panel { display: flex; flex-direction: column; align-items: center; width: 100%; }
-        .voice-panel.hidden { display: none; }
-
-        .upload-label {
-            display: block;
-            width: 100%;
-            text-align: center;
-            background: #1f2937;
-            border: 1px dashed #4b5563;
-            padding: 12px;
-            border-radius: 10px;
-            cursor: pointer;
-            color: #cbd5e1;
-            font-size: 13px;
+        input[type="file"] {
+            position: absolute;
+            width: 1px; height: 1px;
+            opacity: 0;
+            pointer-events: none;
         }
 
+        /* ---------- Responsive ---------- */
         @media (max-width: 600px) {
-            .app { padding: 6px 10px calc(10px + env(safe-area-inset-bottom)); gap: 4px; }
+            .app { padding: 6px 10px calc(10px + var(--safe-b)); gap: 6px; }
             .orb { width: 150px; height: 150px; }
             .orb .mic-icon { font-size: 52px; }
             .ring { inset: -12px; }
             .ring.two { inset: -24px; }
-            .status { font-size: 13px; margin-top: 8px; }
-            .transcript-box { height: 44px; font-size: 12.5px; }
-            .btn { padding: 10px; font-size: 13px; }
-            .tab { font-size: 11.5px; padding: 7px 4px; }
+            .status { font-size: 13.5px; margin-top: 8px; }
+            .transcript-box { height: 50px; font-size: 12.5px; }
+            .btn { padding: 11px; font-size: 13px; }
+            .tab { font-size: 11.5px; padding: 8px 4px; }
             .topbar-right a { font-size: 12px; }
         }
 
@@ -284,265 +438,623 @@
             .orb { width: 130px; height: 130px; }
             .orb .mic-icon { font-size: 44px; }
             .waveform { display: none; }
-            .transcript-box { height: 38px; }
+            .transcript-box { height: 44px; }
+            .timer { display: none; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .ring, .ring.two,
+            .orb.recording,
+            .waveform.active span,
+            .spinner { animation: none !important; }
+            .orb, .btn, .tab { transition: none; }
         }
     </style>
 </head>
 <body>
     <div class="app">
-        <div class="topbar">
+        <!-- ---------- Top bar ---------- -->
+        <header class="topbar">
             <div class="brand">V2P</div>
-            <div class="topbar-right">
+            <nav class="topbar-right" aria-label="Primary">
                 <a href="/translator">{{ t('friend_translator') }}</a>
                 <a href="/dashboard">{{ t('dashboard') }}</a>
                 <a href="/logout">{{ t('logout') }}</a>
-                <select class="lang-select" onchange="location.href='/set-language/' + this.value">
+                <select class="lang-select" aria-label="{{ t('language') }}"
+                        onchange="location.href='/set-language/' + this.value">
                     {% for l in available_langs %}
                         <option value="{{ l }}" {% if l == current_lang %}selected{% endif %}>{{ l|upper }}</option>
                     {% endfor %}
                 </select>
-            </div>
+            </nav>
+        </header>
+
+        <!-- ---------- Mode tabs ---------- -->
+        <div class="tabs" role="tablist" aria-label="Input mode">
+            <button type="button" role="tab" class="tab active" data-tab="voice"
+                    aria-selected="true" tabindex="0" onclick="switchTab('voice')">
+                🎙️ {{ t('speak') }}
+            </button>
+            <button type="button" role="tab" class="tab" data-tab="upload"
+                    aria-selected="false" tabindex="-1" onclick="switchTab('upload')">
+                📤 {{ t('upload_audio') }}
+            </button>
+            <button type="button" role="tab" class="tab" data-tab="manual"
+                    aria-selected="false" tabindex="-1" onclick="switchTab('manual')">
+                ✍️ {{ t('manual_create') }}
+            </button>
         </div>
 
-        <div class="tabs">
-            <div class="tab active" data-tab="voice" onclick="switchTab('voice')">🎙️ {{ t('speak') }}</div>
-            <div class="tab" data-tab="upload" onclick="switchTab('upload')">📤 {{ t('upload_audio') }}</div>
-            <div class="tab" data-tab="manual" onclick="switchTab('manual')">✍️ {{ t('manual_create') }}</div>
-        </div>
+        <!-- ---------- Assistant stage ---------- -->
+        <main class="assistant">
 
-        <div class="assistant" id="assistantVoice">
-            <div class="voice-panel" id="voicePanel">
-                <div class="orb" id="orb">
-                    <div class="ring"></div>
-                    <div class="ring two"></div>
-                    <span class="mic-icon">🎙️</span>
+            <!-- Voice panel -->
+            <section class="panel active" id="voicePanel" aria-label="Voice recording">
+                <button type="button" class="orb" id="orb"
+                        aria-label="Start or stop voice recording">
+                    <span class="ring" aria-hidden="true"></span>
+                    <span class="ring two" aria-hidden="true"></span>
+                    <span class="mic-icon" aria-hidden="true">🎙️</span>
+                </button>
+                <div class="status" id="assistantStatus" role="status" aria-live="polite">
+                    {{ t('not_recording') }}
                 </div>
-                <div class="status" id="assistantStatus">{{ t('not_recording') }}</div>
-                <div class="waveform" id="waveform">
+                <div class="timer" id="timer" aria-live="off"></div>
+                <div class="waveform" id="waveform" aria-hidden="true">
                     <span></span><span></span><span></span>
                     <span></span><span></span><span></span>
                     <span></span><span></span><span></span>
                 </div>
-            </div>
+            </section>
 
-            <div class="upload-panel" id="uploadPanel">
-                <label class="upload-label" for="uploadInput">📁 Choose audio file (.mp3 / .wav / .webm / .m4a)</label>
+            <!-- Upload panel -->
+            <section class="panel" id="uploadPanel" aria-label="Upload audio file">
+                <label class="upload-label" for="uploadInput">
+                    📁 Choose audio file
+                </label>
                 <input type="file" id="uploadInput" accept="audio/*">
-                <div class="status" id="uploadStatus">No file selected</div>
-            </div>
+                <div class="upload-hint" id="uploadHint">
+                    Supported: MP3, WAV, WEBM, M4A
+                </div>
+            </section>
 
-            <div class="manual-panel" id="manualPanel">
-                <div class="status">Type or paste your text below, then press Continue</div>
-            </div>
-        </div>
+            <!-- Manual panel -->
+            <section class="panel" id="manualPanel" aria-label="Manual text entry">
+                <div class="status" style="color: var(--text-dim); font-weight: 500; font-size: 13px;">
+                    Type or paste your text below, then press Continue.
+                </div>
+            </section>
 
+        </main>
+
+        <!-- ---------- Bottom panel ---------- -->
         <div class="bottom-panel">
             <form method="POST" action="/voice-to-procedure" enctype="multipart/form-data" id="voiceForm">
-                <input type="file" id="audioFile" name="audio" accept="audio/*" style="display:none;">
+                <input type="file" id="audioFile" name="audio" accept="audio/*" tabindex="-1" aria-hidden="true">
                 <audio id="audioPlayback" controls></audio>
-                <div id="errorBox" class="error-box"></div>
 
-                <textarea id="transcript" name="transcript" class="transcript-box"
-                    placeholder="Your voice transcript will appear here, or type manually..."></textarea>
+                <div id="errorBox" class="error-box" role="alert" aria-live="assertive"></div>
+
+                <div class="transcript-wrap">
+                    <textarea id="transcript" name="transcript" class="transcript-box"
+                              aria-label="Transcript"
+                              maxlength="5000"
+                              placeholder="Your voice transcript will appear here, or type manually…"></textarea>
+                    <span class="char-count" id="charCount" aria-hidden="true">0 / 5000</span>
+                </div>
 
                 <div class="row-actions">
-                    <button class="btn" type="submit">Continue →</button>
+                    <button class="btn" type="submit" id="continueBtn">
+                        <span id="continueLabel">Continue →</span>
+                    </button>
                 </div>
             </form>
         </div>
     </div>
 
     <script>
-        // ---------------- PWA Service Worker ----------------
-        if ("serviceWorker" in navigator) {
-            window.addEventListener("load", () => {
-                navigator.serviceWorker.register("/sw.js")
-                    .then((reg) => console.log("SW registered:", reg.scope))
-                    .catch((err) => console.log("SW failed:", err));
-            });
-        }
+        (function () {
+            "use strict";
 
-        const orb = document.getElementById("orb");
-        const assistantStatus = document.getElementById("assistantStatus");
-        const waveform = document.getElementById("waveform");
-        const audioPlayback = document.getElementById("audioPlayback");
-        const audioFileInput = document.getElementById("audioFile");
-        const transcript = document.getElementById("transcript");
-        const errorBox = document.getElementById("errorBox");
-        const form = document.getElementById("voiceForm");
-        const uploadInput = document.getElementById("uploadInput");
-        const uploadStatus = document.getElementById("uploadStatus");
+            /* ---------------- PWA service worker ---------------- */
+            if ("serviceWorker" in navigator) {
+                window.addEventListener("load", function () {
+                    navigator.serviceWorker.register("/sw.js")
+                        .catch(function (err) { console.warn("SW registration failed:", err); });
+                });
+            }
 
-        let mediaRecorder = null;
-        let recordedChunks = [];
-        let isRecording = false;
-        let recordStartTime = 0;
+            /* ---------------- DOM refs ---------------- */
+            const orb              = document.getElementById("orb");
+            const assistantStatus  = document.getElementById("assistantStatus");
+            const waveform         = document.getElementById("waveform");
+            const timerEl          = document.getElementById("timer");
+            const audioPlayback    = document.getElementById("audioPlayback");
+            const audioFileInput   = document.getElementById("audioFile");
+            const transcript       = document.getElementById("transcript");
+            const charCount        = document.getElementById("charCount");
+            const errorBox         = document.getElementById("errorBox");
+            const form             = document.getElementById("voiceForm");
+            const uploadInput      = document.getElementById("uploadInput");
+            const uploadHint       = document.getElementById("uploadHint");
+            const continueBtn      = document.getElementById("continueBtn");
+            const continueLabel    = document.getElementById("continueLabel");
 
-        function showError(msg) {
-            errorBox.style.display = "block";
-            errorBox.textContent = msg;
-        }
-        function hideError() {
-            errorBox.style.display = "none";
-            errorBox.textContent = "";
-        }
+            /* ---------------- State ---------------- */
+            const MAX_RECORD_SECONDS = 60;
+            const MIN_RECORD_SECONDS = 1;
+            const MAX_TRANSCRIPT_CHARS = 5000;
 
-        function switchTab(name) {
-            document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
-            document.querySelector('.tab[data-tab="' + name + '"]').classList.add("active");
+            let mediaRecorder = null;
+            let activeStream = null;
+            let recordedChunks = [];
+            let isRecording = false;
+            let recordStartTime = 0;
+            let timerInterval = null;
+            let isTranscribing = false;
+            let transcribeAbort = null;
 
-            document.getElementById("voicePanel").style.display = (name === "voice") ? "" : "none";
-            document.getElementById("uploadPanel").classList.toggle("active", name === "upload");
-            document.getElementById("manualPanel").classList.toggle("active", name === "manual");
-        }
+            /* ---------------- Helpers ---------------- */
+            function setStatus(text, cls) {
+                assistantStatus.textContent = text;
+                assistantStatus.classList.remove("recording", "ok", "error");
+                if (cls) assistantStatus.classList.add(cls);
+            }
 
-        if (!navigator.mediaDevices || !window.MediaRecorder) {
-            orb.style.opacity = "0.4";
-            orb.style.cursor = "not-allowed";
-            assistantStatus.textContent = "🎤 Voice not supported";
-        } else {
-            orb.addEventListener("click", async () => {
-                hideError();
-                if (!isRecording) {
-                    try {
-                        const stream = await navigator.mediaDevices.getUserMedia({
-                            audio: {
-                                echoCancellation: true,
-                                noiseSuppression: true,
-                                autoGainControl: true,
-                                channelCount: 1
-                            }
-                        });
+            function showError(msg) {
+                errorBox.textContent = msg;
+                errorBox.classList.add("visible");
+            }
+            function hideError() {
+                errorBox.textContent = "";
+                errorBox.classList.remove("visible");
+            }
 
-                        recordedChunks = [];
-                        mediaRecorder = new MediaRecorder(stream);
+            function fmtTime(sec) {
+                const s = Math.floor(sec);
+                const m = Math.floor(s / 60);
+                const r = s % 60;
+                return (m > 0 ? m + ":" : "") + String(r).padStart(2, "0");
+            }
 
-                        mediaRecorder.ondataavailable = (e) => {
-                            if (e.data.size > 0) recordedChunks.push(e.data);
-                        };
+            function updateCharCount() {
+                const len = transcript.value.length;
+                charCount.textContent = len + " / " + MAX_TRANSCRIPT_CHARS;
+            }
 
-                        mediaRecorder.onstop = () => {
-                            const duration = (Date.now() - recordStartTime) / 1000;
-                            if (duration < 1.0) {
-                                showError("Recording too short. Speak for at least 1 second.");
-                                assistantStatus.textContent = "Recording too short";
-                                return;
-                            }
+            function autoGrowTranscript() {
+                transcript.style.height = "auto";
+                const next = Math.min(transcript.scrollHeight + 2, 140);
+                transcript.style.height = next + "px";
+            }
 
-                            const blob = new Blob(recordedChunks, { type: "audio/webm" });
-                            audioPlayback.src = URL.createObjectURL(blob);
-
-                            const file = new File([blob], "voice.webm", { type: "audio/webm" });
-                            const dt = new DataTransfer();
-                            dt.items.add(file);
-                            audioFileInput.files = dt.files;
-
-                            assistantStatus.textContent = "Transcribing...";
-                            transcribeNow();
-                        };
-
-                        mediaRecorder.start();
-                        recordStartTime = Date.now();
-                        isRecording = true;
-                        orb.classList.add("recording");
-                        waveform.classList.add("active");
-                        assistantStatus.textContent = "🎙️ Listening... speak now";
-                        assistantStatus.classList.add("recording");
-                    } catch (err) {
-                        showError("Mic error: " + err.message);
-                        assistantStatus.textContent = "Mic blocked or unavailable";
+            function setContinueBusy(busy) {
+                continueBtn.disabled = busy;
+                continueLabel.textContent = busy ? "Working…" : "Continue →";
+                if (busy) {
+                    if (!continueBtn.querySelector(".spinner")) {
+                        const sp = document.createElement("span");
+                        sp.className = "spinner";
+                        continueBtn.prepend(sp);
                     }
                 } else {
-                    mediaRecorder.stop();
-                    isRecording = false;
-                    orb.classList.remove("recording");
-                    waveform.classList.remove("active");
-                    assistantStatus.textContent = "Processing...";
-                    assistantStatus.classList.remove("recording");
+                    const sp = continueBtn.querySelector(".spinner");
+                    if (sp) sp.remove();
+                }
+            }
+
+            function pickMimeType() {
+                const candidates = [
+                    "audio/webm;codecs=opus",
+                    "audio/webm",
+                    "audio/mp4",
+                    "audio/ogg;codecs=opus"
+                ];
+                if (typeof MediaRecorder === "undefined") return "";
+                for (const c of candidates) {
+                    if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(c)) {
+                        return c;
+                    }
+                }
+                return "";
+            }
+
+            function setAudioFile(file, displayName) {
+                const dt = new DataTransfer();
+                dt.items.add(file);
+                audioFileInput.files = dt.files;
+
+                try {
+                    audioPlayback.src = URL.createObjectURL(file);
+                } catch (_) { /* ignore */ }
+
+                if (displayName && uploadHint) {
+                    uploadHint.textContent = "Selected: " + displayName;
+                }
+            }
+
+            function stopStreamTracks() {
+                if (activeStream) {
+                    activeStream.getTracks().forEach(function (t) {
+                        try { t.stop(); } catch (_) { /* ignore */ }
+                    });
+                    activeStream = null;
+                }
+            }
+
+            function stopTimer() {
+                if (timerInterval) {
+                    clearInterval(timerInterval);
+                    timerInterval = null;
+                }
+            }
+
+            /* ---------------- Tabs ---------------- */
+            const panels = {
+                voice: document.getElementById("voicePanel"),
+                upload: document.getElementById("uploadPanel"),
+                manual: document.getElementById("manualPanel")
+            };
+
+            function switchTab(name) {
+                if (!panels[name]) return;
+
+                // Stop any in-progress recording when leaving voice tab
+                if (name !== "voice" && isRecording && mediaRecorder) {
+                    try { mediaRecorder.stop(); } catch (_) { /* ignore */ }
+                }
+
+                document.querySelectorAll(".tab").forEach(function (t) {
+                    const active = t.getAttribute("data-tab") === name;
+                    t.classList.toggle("active", active);
+                    t.setAttribute("aria-selected", active ? "true" : "false");
+                    t.tabIndex = active ? 0 : -1;
+                });
+
+                Object.keys(panels).forEach(function (key) {
+                    panels[key].classList.toggle("active", key === name);
+                });
+
+                if (name === "manual") {
+                    transcript.focus();
+                }
+            }
+            window.switchTab = switchTab;
+
+            // Keyboard navigation for tabs
+            document.querySelectorAll(".tab").forEach(function (tab) {
+                tab.addEventListener("keydown", function (e) {
+                    const tabs = Array.from(document.querySelectorAll(".tab"));
+                    const idx = tabs.indexOf(tab);
+                    if (e.key === "ArrowRight") {
+                        e.preventDefault();
+                        tabs[(idx + 1) % tabs.length].focus();
+                    } else if (e.key === "ArrowLeft") {
+                        e.preventDefault();
+                        tabs[(idx - 1 + tabs.length) % tabs.length].focus();
+                    } else if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        switchTab(tab.getAttribute("data-tab"));
+                    }
+                });
+            });
+
+            /* ---------------- Recording ---------------- */
+            const canRecord = !!(navigator.mediaDevices && window.MediaRecorder);
+
+            if (!canRecord) {
+                orb.disabled = true;
+                setStatus("🎤 Voice recording is not supported in this browser", "error");
+            } else {
+                orb.addEventListener("click", handleOrbClick);
+            }
+
+            async function handleOrbClick() {
+                if (isTranscribing) return;
+                hideError();
+
+                if (!isRecording) {
+                    await startRecording();
+                } else {
+                    stopRecording();
+                }
+            }
+
+            async function startRecording() {
+                const mimeType = pickMimeType();
+                try {
+                    activeStream = await navigator.mediaDevices.getUserMedia({
+                        audio: {
+                            echoCancellation: true,
+                            noiseSuppression: true,
+                            autoGainControl: true,
+                            channelCount: 1
+                        }
+                    });
+
+                    recordedChunks = [];
+                    mediaRecorder = mimeType
+                        ? new MediaRecorder(activeStream, { mimeType: mimeType })
+                        : new MediaRecorder(activeStream);
+
+                    mediaRecorder.ondataavailable = function (e) {
+                        if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+                    };
+
+                    mediaRecorder.onerror = function (e) {
+                        showError("Recorder error: " + (e.error ? e.error.name : "unknown"));
+                        cleanupRecording(false);
+                    };
+
+                    mediaRecorder.onstop = function () {
+                        handleRecordingStop();
+                    };
+
+                    mediaRecorder.start();
+                    recordStartTime = Date.now();
+                    isRecording = true;
+                    orb.classList.add("recording");
+                    waveform.classList.add("active");
+                    setStatus("🎙️ Listening… speak now", "recording");
+
+                    // Timer + hard cap
+                    stopTimer();
+                    timerEl.textContent = "0:00";
+                    timerInterval = setInterval(function () {
+                        const elapsed = (Date.now() - recordStartTime) / 1000;
+                        timerEl.textContent = fmtTime(elapsed);
+                        if (elapsed >= MAX_RECORD_SECONDS) {
+                            stopRecording();
+                        }
+                    }, 200);
+
+                } catch (err) {
+                    stopStreamTracks();
+                    let msg = "Microphone access failed.";
+                    if (err && err.name === "NotAllowedError") {
+                        msg = "Microphone permission denied. Please allow access and try again.";
+                    } else if (err && err.name === "NotFoundError") {
+                        msg = "No microphone found on this device.";
+                    } else if (err && err.message) {
+                        msg = "Microphone error: " + err.message;
+                    }
+                    showError(msg);
+                    setStatus("Mic blocked or unavailable", "error");
+                }
+            }
+
+            function stopRecording() {
+                if (mediaRecorder && isRecording) {
+                    try { mediaRecorder.stop(); } catch (_) { /* ignore */ }
+                }
+            }
+
+            function cleanupRecording(keepProcessingStatus) {
+                isRecording = false;
+                orb.classList.remove("recording");
+                waveform.classList.remove("active");
+                stopTimer();
+                timerEl.textContent = "";
+                stopStreamTracks();
+                if (!keepProcessingStatus) {
+                    mediaRecorder = null;
+                }
+            }
+
+            function handleRecordingStop() {
+                const duration = (Date.now() - recordStartTime) / 1000;
+                const chunks = recordedChunks.slice();
+                const type = (mediaRecorder && mediaRecorder.mimeType) || "audio/webm";
+                cleanupRecording(false);
+                mediaRecorder = null;
+
+                if (duration < MIN_RECORD_SECONDS) {
+                    setStatus("Recording too short", "error");
+                    showError("Recording was too short. Please speak for at least " + MIN_RECORD_SECONDS + " second.");
+                    return;
+                }
+
+                if (!chunks.length) {
+                    setStatus("No audio captured", "error");
+                    showError("No audio data was captured. Please try again.");
+                    return;
+                }
+
+                const blob = new Blob(chunks, { type: type });
+                const ext = type.includes("mp4") ? "m4a" : "webm";
+                const file = new File([blob], "voice." + ext, { type: type });
+
+                setAudioFile(file, file.name);
+                uploadHint.textContent = "Recorded: " + fmtTime(duration) + " (" + file.name + ")";
+
+                setStatus("Transcribing…");
+                transcribeNow();
+            }
+
+            /* ---------------- Upload ---------------- */
+            uploadInput.addEventListener("change", function () {
+                if (!uploadInput.files || uploadInput.files.length === 0) {
+                    uploadHint.textContent = "Supported: MP3, WAV, WEBM, M4A";
+                    return;
+                }
+                const f = uploadInput.files[0];
+
+                // Sanity check
+                if (f.size === 0) {
+                    showError("Selected file is empty.");
+                    uploadHint.textContent = "Empty file selected.";
+                    return;
+                }
+                if (f.size > 50 * 1024 * 1024) {
+                    showError("File is too large (max 50 MB).");
+                    uploadHint.textContent = "File too large.";
+                    return;
+                }
+
+                hideError();
+                setAudioFile(f, f.name);
+                uploadHint.textContent = "Selected: " + f.name;
+                setStatus("Transcribing uploaded file…");
+                transcribeNow();
+            });
+
+            /* ---------------- Transcription ---------------- */
+            async function transcribeNow() {
+                if (isTranscribing) return;
+                if (!audioFileInput.files || audioFileInput.files.length === 0) {
+                    showError("No audio to transcribe. Record with the mic or upload a file.");
+                    setStatus("No audio to transcribe", "error");
+                    return;
+                }
+
+                if (!navigator.onLine) {
+                    showError("You appear to be offline. Reconnect and try again.");
+                    setStatus("Offline", "error");
+                    return;
+                }
+
+                isTranscribing = true;
+                transcribeAbort = new AbortController();
+                setContinueBusy(true);
+                hideError();
+                setStatus("Transcribing…");
+
+                const formData = new FormData();
+                formData.append("audio", audioFileInput.files[0], "recording.webm");
+
+                let res, raw;
+                try {
+                    res = await fetch("/transcribe", {
+                        method: "POST",
+                        body: formData,
+                        credentials: "same-origin",
+                        headers: { "Accept": "application/json" },
+                        signal: transcribeAbort.signal
+                    });
+                    raw = await res.text();
+                } catch (err) {
+                    if (err && err.name === "AbortError") {
+                        setStatus("Transcription cancelled");
+                    } else {
+                        showError("Network error while transcribing: " + (err.message || "unknown"));
+                        setStatus("Transcription failed", "error");
+                    }
+                    finishTranscribing();
+                    return;
+                }
+
+                let data = null;
+                try {
+                    data = JSON.parse(raw);
+                } catch (_) {
+                    showError(
+                        "Server returned an unexpected response (HTTP " + res.status + ").\n" +
+                        "This is usually a timeout or a login redirect.\n" +
+                        "Response starts with: " + raw.slice(0, 160)
+                    );
+                    setStatus("Transcription failed", "error");
+                    finishTranscribing();
+                    return;
+                }
+
+                if (res.status === 401) {
+                    showError("Session expired. Please log in again.");
+                    setStatus("Not logged in", "error");
+                    finishTranscribing();
+                    return;
+                }
+                if (res.status === 413) {
+                    showError("Audio file is too large for the server.");
+                    setStatus("File too large", "error");
+                    finishTranscribing();
+                    return;
+                }
+                if (res.status === 429) {
+                    showError("Too many requests. Please wait a moment and try again.");
+                    setStatus("Rate limited", "error");
+                    finishTranscribing();
+                    return;
+                }
+                if (!res.ok || !data || data.error) {
+                    showError("Transcription failed: " + ((data && data.error) || ("HTTP " + res.status)));
+                    setStatus("Transcription failed", "error");
+                    finishTranscribing();
+                    return;
+                }
+
+                const text = typeof data.transcript === "string"
+                    ? data.transcript.slice(0, MAX_TRANSCRIPT_CHARS)
+                    : "";
+
+                if (!text.trim()) {
+                    showError("No speech was detected in the audio. Try again or type manually.");
+                    setStatus("No speech detected", "error");
+                    finishTranscribing();
+                    return;
+                }
+
+                transcript.value = text;
+                updateCharCount();
+                autoGrowTranscript();
+                setStatus("✅ Transcription complete — press Continue", "ok");
+                hideError();
+                finishTranscribing();
+            }
+
+            function finishTranscribing() {
+                isTranscribing = false;
+                transcribeAbort = null;
+                setContinueBusy(false);
+            }
+
+            /* ---------------- Form submit ---------------- */
+            form.addEventListener("submit", function (e) {
+                if (isTranscribing) {
+                    e.preventDefault();
+                    showError("Please wait for transcription to finish.");
+                    return;
+                }
+                if (!transcript.value.trim()) {
+                    e.preventDefault();
+                    showError("Transcript is empty. Record, upload, or type manually.");
+                    transcript.focus();
+                    return;
+                }
+                hideError();
+                setContinueBusy(true);
+            });
+
+            /* ---------------- Transcript UX ---------------- */
+            transcript.addEventListener("input", function () {
+                updateCharCount();
+                autoGrowTranscript();
+                if (errorBox.classList.contains("visible") &&
+                    errorBox.textContent.indexOf("Transcript is empty") !== -1 &&
+                    transcript.value.trim()) {
+                    hideError();
                 }
             });
-        }
+            updateCharCount();
+            autoGrowTranscript();
 
-        uploadInput.addEventListener("change", () => {
-            if (!uploadInput.files || uploadInput.files.length === 0) {
-                uploadStatus.textContent = "No file selected";
-                return;
-            }
-            const f = uploadInput.files[0];
-            uploadStatus.textContent = "Selected: " + f.name;
+            /* ---------------- Online / offline ---------------- */
+            window.addEventListener("offline", function () {
+                showError("You are offline. Transcription requires a connection.");
+            });
+            window.addEventListener("online", function () {
+                hideError();
+            });
 
-            const dt = new DataTransfer();
-            dt.items.add(f);
-            audioFileInput.files = dt.files;
+            /* ---------------- Cleanup on unload ---------------- */
+            window.addEventListener("beforeunload", function () {
+                stopTimer();
+                stopStreamTracks();
+                if (transcribeAbort) {
+                    try { transcribeAbort.abort(); } catch (_) { /* ignore */ }
+                }
+            });
 
-            assistantStatus.textContent = "Transcribing uploaded file...";
-            transcribeNow();
-        });
-
-        async function transcribeNow() {
-            if (!audioFileInput.files || audioFileInput.files.length === 0) {
-                showError("No audio recorded. Tap the mic and speak, or upload a file.");
-                assistantStatus.textContent = "No audio to transcribe";
-                return;
-            }
-
-            const formData = new FormData();
-            formData.append("audio", audioFileInput.files[0], "recording.webm");
-
-            assistantStatus.textContent = "Transcribing...";
-            hideError();
-
-            let res, raw;
-            try {
-                res = await fetch("/transcribe", {
-                    method: "POST",
-                    body: formData,
-                    credentials: "same-origin",
-                    headers: { "Accept": "application/json" }
-                });
-                raw = await res.text();
-            } catch (err) {
-                showError("Network error: " + err.message);
-                assistantStatus.textContent = "Transcription failed";
-                return;
-            }
-
-            let data = null;
-            try {
-                data = JSON.parse(raw);
-            } catch (e) {
-                showError(
-                    "Server returned HTML instead of JSON (status " + res.status + ").\n" +
-                    "Likely a Render timeout or a login redirect.\n" +
-                    "First 200 chars: " + raw.slice(0, 200)
-                );
-                assistantStatus.textContent = "Transcription failed";
-                return;
-            }
-
-            if (res.status === 401) {
-                showError("Session expired. Please login again.");
-                assistantStatus.textContent = "Not logged in";
-                return;
-            }
-
-            if (!res.ok || data.error) {
-                showError("Transcription failed: " + (data.error || "Unknown error"));
-                assistantStatus.textContent = "Transcription failed";
-                return;
-            }
-
-            transcript.value = data.transcript || "";
-            assistantStatus.textContent = "✅ Transcription complete. Tap Continue.";
-            hideError();
-        }
-
-        form.addEventListener("submit", (e) => {
-            if (!transcript.value.trim()) {
-                e.preventDefault();
-                showError("Transcript is empty. Record, upload, or type manually.");
-            }
-        });
+        })();
     </script>
 </body>
 </html>

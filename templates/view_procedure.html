@@ -231,6 +231,11 @@
             </div>
             <div class="translated-box" id="translatedBox"></div>
 
+            <h3>🔑 {{ t('keywords') }}</h3>
+            <div class="keywords">
+                {% for k in keywords %}<span class="keyword">{{ k }}</span>{% endfor %}
+            </div>
+
             <h3>🪜 {{ t('steps') }}</h3>
             <table class="table">
                 <thead>

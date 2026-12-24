@@ -16,74 +16,30 @@
             justify-content: center;
             overflow: hidden;
         }
-        .splash {
-            text-align: center;
-            animation: fadeUp 0.9s ease-out;
-            padding: 20px;
-        }
+        .splash { text-align: center; animation: fadeUp 0.9s ease-out; padding: 20px; }
         .logo-ring {
-            width: 130px;
-            height: 130px;
-            margin: 0 auto 26px;
-            border-radius: 50%;
+            width: 130px; height: 130px; margin: 0 auto 26px; border-radius: 50%;
             background: linear-gradient(135deg, #3b82f6, #6366f1);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 46px;
-            font-weight: 800;
-            color: #fff;
-            box-shadow: 0 0 60px rgba(59, 130, 246, 0.55), 0 0 140px rgba(99, 102, 241, 0.35);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 46px; font-weight: 800; color: #fff;
+            box-shadow: 0 0 60px rgba(59,130,246,0.55), 0 0 140px rgba(99,102,241,0.35);
             position: relative;
         }
         .logo-ring::after {
-            content: "";
-            position: absolute;
-            inset: -14px;
-            border-radius: 50%;
-            border: 2px solid rgba(96, 165, 250, 0.3);
-            animation: pulse 2s infinite;
+            content: ""; position: absolute; inset: -14px; border-radius: 50%;
+            border: 2px solid rgba(96,165,250,0.3); animation: pulse 2s infinite;
         }
-        h1 {
-            font-size: 30px;
-            font-weight: 800;
-            color: #fff;
-            margin-bottom: 8px;
-            letter-spacing: -0.5px;
-        }
-        p {
-            color: #94a3b8;
-            font-size: 14.5px;
-            margin-bottom: 26px;
-        }
-        .loader {
-            width: 220px;
-            height: 5px;
-            margin: 0 auto;
-            background: #1e293b;
-            border-radius: 999px;
-            overflow: hidden;
-        }
+        h1 { font-size: 30px; font-weight: 800; color: #fff; margin-bottom: 8px; letter-spacing: -0.5px; }
+        p { color: #94a3b8; font-size: 14.5px; margin-bottom: 26px; }
+        .loader { width: 220px; height: 5px; margin: 0 auto; background: #1e293b; border-radius: 999px; overflow: hidden; }
         .loader-bar {
-            width: 45%;
-            height: 100%;
+            width: 45%; height: 100%;
             background: linear-gradient(90deg, #3b82f6, #8b5cf6);
-            border-radius: 999px;
-            animation: slide 1.4s infinite ease-in-out;
+            border-radius: 999px; animation: slide 1.4s infinite ease-in-out;
         }
-        @keyframes fadeUp {
-            from { opacity: 0; transform: translateY(24px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-        @keyframes slide {
-            0% { transform: translateX(-100%); }
-            100% { transform: translateX(320%); }
-        }
-        @keyframes pulse {
-            0% { opacity: 0.6; transform: scale(1); }
-            70% { opacity: 0; transform: scale(1.25); }
-            100% { opacity: 0; transform: scale(1.25); }
-        }
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(320%); } }
+        @keyframes pulse { 0% { opacity: 0.6; transform: scale(1); } 70% { opacity: 0; transform: scale(1.25); } 100% { opacity: 0; transform: scale(1.25); } }
     </style>
 </head>
 <body>

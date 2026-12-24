@@ -13,18 +13,14 @@
         }
 
         :root {
-            --bg-deep: #0b1a3a;
-            --bg-mid: #12224a;
-            --bg-card: #1a2d5c;
-            --bg-card-2: #162650;
-            --line: rgba(255, 255, 255, 0.08);
-            --text: #e8eefc;
-            --text-dim: #9fb0d0;
+            --bg-card: #16264e;
+            --bg-card-2: #122046;
+            --line: rgba(255, 255, 255, 0.09);
+            --text: #eef3ff;
+            --text-dim: #9fb2d6;
             --accent: #4f7cff;
-            --accent-2: #3b63e6;
+            --accent-2: #3760e0;
             --accent-soft: #8fa8ff;
-            --green: #22c55e;
-            --radius: 16px;
         }
 
         html, body {
@@ -32,15 +28,14 @@
         }
 
         body {
-            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
-            background: radial-gradient(1200px 700px at 50% 10%, #1e3a8a 0%, #0f2454 35%, #0a1738 65%, #071028 100%);
+            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+            background: radial-gradient(1100px 650px at 50% 5%, #1d3a85 0%, #102454 38%, #0a1838 68%, #060f24 100%);
             color: var(--text);
             min-height: 100vh;
             display: flex;
             flex-direction: column;
             line-height: 1.5;
             -webkit-font-smoothing: antialiased;
-            -moz-osx-font-smoothing: grayscale;
         }
 
         /* ----- navbar ----- */
@@ -48,38 +43,33 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            background: rgba(4, 12, 32, 0.75);
+            background: rgba(4, 11, 28, 0.78);
             backdrop-filter: blur(10px);
             -webkit-backdrop-filter: blur(10px);
-            padding: 0.85rem 2rem;
+            padding: 0.75rem 1.5rem;
             border-bottom: 1px solid var(--line);
-            flex-wrap: wrap;
             gap: 0.75rem;
         }
 
         .brand a {
             color: #f8fafc;
-            font-size: 1.5rem;
+            font-size: 1.25rem;
             font-weight: 800;
             text-decoration: none;
             letter-spacing: -0.02em;
-        }
-
-        .brand a:hover {
-            opacity: 0.85;
+            white-space: nowrap;
         }
 
         .navbar nav {
             display: flex;
             align-items: center;
-            gap: 1.15rem;
-            flex-wrap: wrap;
+            gap: 1rem;
         }
 
         .navbar nav a {
             color: var(--text-dim);
             text-decoration: none;
-            font-size: 0.92rem;
+            font-size: 0.88rem;
             font-weight: 500;
             transition: color 0.15s ease;
         }
@@ -89,15 +79,14 @@
         }
 
         .lang-select {
-            background: rgba(255, 255, 255, 0.06);
+            background: rgba(255, 255, 255, 0.07);
             color: var(--text);
             border: 1px solid var(--line);
             border-radius: 8px;
-            padding: 0.4rem 0.75rem;
-            font-size: 0.82rem;
-            font-weight: 500;
+            padding: 0.35rem 0.6rem;
+            font-size: 0.8rem;
+            font-weight: 600;
             cursor: pointer;
-            transition: border-color 0.15s ease, box-shadow 0.15s ease;
         }
 
         .lang-select:focus {
@@ -106,26 +95,61 @@
             box-shadow: 0 0 0 3px rgba(79, 124, 255, 0.25);
         }
 
-        /* ----- main container ----- */
+        /* ----- main column wrapper (fixes side-by-side bug) ----- */
         .container {
             flex: 1;
+            width: 100%;
             display: flex;
+            flex-direction: column;
             align-items: center;
             justify-content: center;
-            padding: 2rem 1.15rem;
+            padding: 1.5rem 1rem;
+            gap: 0.85rem;
         }
 
-        /* ----- card (dark, matching reference) ----- */
+        /* ----- flash alerts (stacked above card, centered) ----- */
+        .flash-wrap {
+            width: 100%;
+            max-width: 420px;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .alert {
+            padding: 0.75rem 0.95rem;
+            border-radius: 10px;
+            font-size: 0.86rem;
+            font-weight: 500;
+            border-left: 4px solid #ef4444;
+            background: rgba(127, 29, 29, 0.6);
+            color: #fecaca;
+            text-align: left;
+            word-break: break-word;
+        }
+
+        .alert.success {
+            background: rgba(20, 83, 45, 0.6);
+            color: #bbf7d0;
+            border-left-color: #22c55e;
+        }
+
+        .alert.info {
+            background: rgba(30, 58, 138, 0.6);
+            color: #bfdbfe;
+            border-left-color: #3b82f6;
+        }
+
+        /* ----- card ----- */
         .card {
             background: linear-gradient(180deg, var(--bg-card) 0%, var(--bg-card-2) 100%);
-            border-radius: 24px;
-            padding: 2.25rem 2rem 1.9rem;
+            border-radius: 22px;
+            padding: 2rem 1.75rem 1.75rem;
             width: 100%;
             max-width: 420px;
             border: 1px solid var(--line);
             box-shadow:
-                0 30px 70px -20px rgba(0, 0, 0, 0.75),
-                0 0 0 1px rgba(255, 255, 255, 0.04),
+                0 24px 60px -18px rgba(0, 0, 0, 0.8),
                 inset 0 1px 0 rgba(255, 255, 255, 0.06);
             color: var(--text);
         }
@@ -133,52 +157,50 @@
         /* ----- header with metal icon ----- */
         .card-header {
             text-align: center;
-            margin-bottom: 1.6rem;
+            margin-bottom: 1.5rem;
         }
 
         .brand-icon {
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            width: 56px;
-            height: 56px;
-            border-radius: 16px;
-            margin-bottom: 0.85rem;
-            background: linear-gradient(145deg, #f1f5f9 0%, #cbd5e1 28%, #94a3b8 50%, #cbd5e1 72%, #f8fafc 100%);
+            width: 52px;
+            height: 52px;
+            border-radius: 14px;
+            margin-bottom: 0.75rem;
+            background: linear-gradient(145deg, #f8fafc 0%, #cbd5e1 30%, #94a3b8 55%, #cbd5e1 78%, #f1f5f9 100%);
             border: 1px solid #64748b;
             box-shadow:
                 inset 0 1px 0 rgba(255, 255, 255, 0.95),
                 inset 0 -1px 0 rgba(0, 0, 0, 0.25),
-                0 6px 16px rgba(0, 0, 0, 0.45);
+                0 5px 14px rgba(0, 0, 0, 0.45);
             color: #0f172a;
         }
 
         .brand-icon svg {
-            width: 30px;
-            height: 30px;
+            width: 26px;
+            height: 26px;
             display: block;
         }
 
         .card-header h2 {
-            font-size: 1.7rem;
+            font-size: 1.55rem;
             font-weight: 700;
             color: #f8fafc;
             letter-spacing: -0.02em;
-            margin-bottom: 0.3rem;
+            margin-bottom: 0.2rem;
         }
 
         .card-header p.sub {
             color: var(--text-dim);
-            font-size: 0.92rem;
-            font-weight: 400;
-            margin-bottom: 0;
+            font-size: 0.88rem;
         }
 
         /* ----- form ----- */
         form {
             display: flex;
             flex-direction: column;
-            gap: 1.05rem;
+            gap: 0.95rem;
         }
 
         .form-group {
@@ -189,10 +211,10 @@
 
         label {
             font-weight: 600;
-            font-size: 0.78rem;
+            font-size: 0.74rem;
             color: #b8c6e4;
             text-transform: uppercase;
-            letter-spacing: 0.04em;
+            letter-spacing: 0.05em;
         }
 
         .input-wrapper {
@@ -203,41 +225,62 @@
 
         .input-wrapper .icon {
             position: absolute;
-            left: 0.95rem;
+            left: 0.9rem;
             color: #7f93bd;
-            font-size: 1.05rem;
-            line-height: 1;
-            pointer-events: none;
             display: flex;
             align-items: center;
-            justify-content: center;
+            pointer-events: none;
+        }
+
+        .input-wrapper .icon svg {
+            width: 17px;
+            height: 17px;
+            display: block;
         }
 
         input {
             width: 100%;
-            padding: 0.85rem 1rem 0.85rem 2.65rem;
-            border: 1.5px solid rgba(255, 255, 255, 0.1);
-            border-radius: 12px;
-            font-size: 0.95rem;
-            background: rgba(8, 16, 38, 0.65);
+            padding: 0.8rem 2.6rem 0.8rem 2.6rem;
+            border: 1.5px solid rgba(255, 255, 255, 0.11);
+            border-radius: 11px;
+            font-size: 0.92rem;
+            background: rgba(7, 14, 34, 0.7);
             color: var(--text);
-            transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
         }
 
         input::placeholder {
-            color: #7f93bd;
-            font-weight: 400;
-        }
-
-        input:hover {
-            border-color: rgba(255, 255, 255, 0.18);
+            color: #6f84ad;
         }
 
         input:focus {
             outline: none;
             border-color: var(--accent);
-            background: rgba(8, 16, 38, 0.9);
-            box-shadow: 0 0 0 4px rgba(79, 124, 255, 0.2);
+            box-shadow: 0 0 0 4px rgba(79, 124, 255, 0.18);
+        }
+
+        /* password show/hide toggle */
+        .toggle-pw {
+            position: absolute;
+            right: 0.6rem;
+            background: none;
+            border: none;
+            color: #7f93bd;
+            cursor: pointer;
+            padding: 0.35rem;
+            display: flex;
+            align-items: center;
+            border-radius: 6px;
+        }
+
+        .toggle-pw:hover {
+            color: var(--accent-soft);
+        }
+
+        .toggle-pw svg {
+            width: 17px;
+            height: 17px;
+            display: block;
         }
 
         /* ----- buttons ----- */
@@ -245,46 +288,64 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            gap: 0.55rem;
-            padding: 0.88rem 1.1rem;
+            gap: 0.5rem;
+            padding: 0.82rem 1rem;
             border: none;
-            border-radius: 12px;
-            font-size: 0.95rem;
+            border-radius: 11px;
+            font-size: 0.92rem;
             font-weight: 600;
             cursor: pointer;
-            transition: background 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
-            letter-spacing: 0.01em;
             text-decoration: none;
-        }
-
-        .btn:active {
-            transform: scale(0.98);
+            transition: background 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease, opacity 0.15s ease;
         }
 
         .btn-primary {
             background: linear-gradient(135deg, var(--accent), var(--accent-2));
             color: #ffffff;
-            box-shadow: 0 6px 18px rgba(59, 99, 230, 0.45);
+            box-shadow: 0 5px 16px rgba(59, 99, 230, 0.4);
+            margin-top: 0.25rem;
         }
 
-        .btn-primary:hover {
+        .btn-primary:hover:not([disabled]) {
             background: linear-gradient(135deg, #5b86ff, #3456d6);
-            box-shadow: 0 8px 22px rgba(59, 99, 230, 0.55);
         }
 
-        .btn-icon {
-            font-size: 1.1rem;
-            line-height: 1;
+        .btn:active:not([disabled]) {
+            transform: scale(0.985);
         }
 
-        /* ----- divider ----- */
+        .btn[disabled] {
+            opacity: 0.65;
+            cursor: not-allowed;
+        }
+
+        .btn-icon svg {
+            width: 16px;
+            height: 16px;
+            display: block;
+        }
+
+        .spinner {
+            width: 15px;
+            height: 15px;
+            border: 2px solid rgba(255, 255, 255, 0.35);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* ----- divider & footer ----- */
         .divider {
             display: flex;
             align-items: center;
-            gap: 0.75rem;
-            margin: 0.35rem 0 0.1rem;
-            color: #7f93bd;
-            font-size: 0.78rem;
+            gap: 0.65rem;
+            margin: 1.15rem 0 0.9rem;
+            color: #6f84ad;
+            font-size: 0.72rem;
             text-transform: uppercase;
             letter-spacing: 0.08em;
         }
@@ -297,10 +358,8 @@
             background: rgba(255, 255, 255, 0.1);
         }
 
-        /* ----- footer / helper text ----- */
         .muted {
-            margin-top: 1.3rem;
-            font-size: 0.88rem;
+            font-size: 0.86rem;
             color: var(--text-dim);
             text-align: center;
         }
@@ -308,77 +367,42 @@
         .muted a {
             color: var(--accent-soft);
             text-decoration: none;
-            font-weight: 500;
+            font-weight: 600;
         }
 
         .muted a:hover {
             text-decoration: underline;
         }
 
-        /* ----- alerts ----- */
-        .alert {
-            padding: 0.8rem 1rem;
-            border-radius: 12px;
-            margin-bottom: 1rem;
-            font-size: 0.88rem;
-            font-weight: 500;
-            border-left: 4px solid;
-            background: rgba(127, 29, 29, 0.55);
-            color: #fecaca;
-            border-left-color: #ef4444;
-        }
-
-        .alert.success {
-            background: rgba(20, 83, 45, 0.55);
-            color: #bbf7d0;
-            border-left-color: #22c55e;
-        }
-
-        .alert.error {
-            background: rgba(127, 29, 29, 0.55);
-            color: #fecaca;
-            border-left-color: #ef4444;
-        }
-
-        /* ----- responsive: laptop & mobile ----- */
-        @media (max-width: 768px) {
-            .navbar {
-                padding: 0.75rem 1.15rem;
-            }
-
-            .card {
-                padding: 1.9rem 1.4rem 1.6rem;
-                border-radius: 20px;
-            }
-
-            .card-header h2 {
-                font-size: 1.5rem;
-            }
-        }
-
-        @media (max-width: 420px) {
-            .container {
-                padding: 1.2rem 0.85rem;
-            }
-
+        /* ----- mobile responsive ----- */
+        @media (max-width: 480px) {
             .navbar {
                 padding: 0.65rem 0.9rem;
             }
 
             .brand a {
-                font-size: 1.25rem;
+                font-size: 1.05rem;
             }
 
             .navbar nav {
-                gap: 0.85rem;
+                gap: 0.65rem;
             }
 
             .navbar nav a {
-                font-size: 0.85rem;
+                font-size: 0.78rem;
+            }
+
+            .lang-select {
+                padding: 0.3rem 0.45rem;
+                font-size: 0.74rem;
+            }
+
+            .container {
+                padding: 1rem 0.85rem;
             }
 
             .card {
-                padding: 1.6rem 1.15rem 1.4rem;
+                padding: 1.6rem 1.25rem 1.35rem;
                 border-radius: 18px;
             }
 
@@ -386,21 +410,24 @@
                 font-size: 1.35rem;
             }
 
+            .brand-icon {
+                width: 46px;
+                height: 46px;
+            }
+
             input {
-                padding: 0.8rem 0.9rem 0.8rem 2.5rem;
-                font-size: 0.92rem;
+                padding: 0.75rem 2.5rem 0.75rem 2.4rem;
+                font-size: 0.88rem;
             }
 
             .btn {
-                padding: 0.82rem 0.95rem;
-                font-size: 0.92rem;
+                padding: 0.78rem 0.9rem;
+                font-size: 0.88rem;
             }
         }
 
         @media (prefers-reduced-motion: reduce) {
-            * {
-                transition: none !important;
-            }
+            * { transition: none !important; animation: none !important; }
         }
     </style>
 </head>
@@ -423,9 +450,10 @@
 
     <!-- Main content -->
     <main class="container">
+        <!-- Flash messages stacked cleanly above card -->
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% if messages %}
-                <div style="width:100%;max-width:420px;margin-bottom:1rem;">
+                <div class="flash-wrap">
                     {% for category, message in messages %}
                         <div class="alert {{ category }}">{{ message }}</div>
                     {% endfor %}
@@ -434,30 +462,31 @@
         {% endwith %}
 
         <section class="card" aria-labelledby="login-heading">
-            <!-- Metal icon header -->
             <div class="card-header">
                 <div class="brand-icon" aria-hidden="true">
-                    <!-- monochrome padlock (metal) -->
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
                          stroke-linecap="round" stroke-linejoin="round">
-                        <rect x="4" y="10.5" width="16" height="10.5" rx="2.5"
-                              fill="currentColor" stroke="none"/>
+                        <rect x="4" y="10.5" width="16" height="10.5" rx="2.5" fill="currentColor" stroke="none"/>
                         <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" fill="none"/>
-                        <circle cx="12" cy="15.5" r="1.6" fill="#ffffff" stroke="none"/>
-                        <rect x="11.2" y="16.6" width="1.6" height="2.6" rx="0.8"
-                              fill="#ffffff" stroke="none"/>
+                        <circle cx="12" cy="15.5" r="1.6" fill="#f8fafc" stroke="none"/>
+                        <rect x="11.2" y="16.6" width="1.6" height="2.6" rx="0.8" fill="#f8fafc" stroke="none"/>
                     </svg>
                 </div>
                 <h2 id="login-heading">{{ t('login') }}</h2>
                 <p class="sub">{{ t('app_name') }}</p>
             </div>
 
-            <!-- Login form -->
-            <form method="POST" action="/login" novalidate>
+            <form method="POST" action="/login" id="loginForm" novalidate>
                 <div class="form-group">
                     <label for="email">{{ t('email') }}</label>
                     <div class="input-wrapper">
-                        <span class="icon" aria-hidden="true">✉️</span>
+                        <span class="icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                                 stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="3" y="5" width="18" height="14" rx="2.5"/>
+                                <path d="M3.5 7l8.5 6 8.5-6"/>
+                            </svg>
+                        </span>
                         <input
                             type="email"
                             id="email"
@@ -466,7 +495,6 @@
                             autocomplete="email"
                             inputmode="email"
                             required
-                            aria-required="true"
                         >
                     </div>
                 </div>
@@ -474,7 +502,13 @@
                 <div class="form-group">
                     <label for="password">{{ t('password') }}</label>
                     <div class="input-wrapper">
-                        <span class="icon" aria-hidden="true">🔒</span>
+                        <span class="icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                                 stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="4.5" y="10.5" width="15" height="9.5" rx="2.2"/>
+                                <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>
+                            </svg>
+                        </span>
                         <input
                             type="password"
                             id="password"
@@ -482,14 +516,25 @@
                             placeholder="••••••••"
                             autocomplete="current-password"
                             required
-                            aria-required="true"
                         >
+                        <button type="button" class="toggle-pw" id="togglePw" aria-label="Show password">
+                            <svg id="eyeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                                 stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/>
+                                <circle cx="12" cy="12" r="2.6"/>
+                            </svg>
+                        </button>
                     </div>
                 </div>
 
-                <button class="btn btn-primary" type="submit">
-                    <span class="btn-icon" aria-hidden="true">→</span>
-                    {{ t('login') }}
+                <button class="btn btn-primary" type="submit" id="loginBtn">
+                    <span class="btn-icon" id="btnIcon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                             stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M5 12h14M13 6l6 6-6 6"/>
+                        </svg>
+                    </span>
+                    <span id="btnLabel">{{ t('login') }}</span>
                 </button>
             </form>
 
@@ -501,49 +546,73 @@
         </section>
     </main>
 
-    <!-- client-side validation -->
     <script>
-        (function() {
-            const form = document.querySelector('form');
-            if (!form) return;
+        (function () {
+            const form = document.getElementById("loginForm");
+            const emailEl = document.getElementById("email");
+            const passwordEl = document.getElementById("password");
+            const loginBtn = document.getElementById("loginBtn");
+            const btnLabel = document.getElementById("btnLabel");
+            const btnIcon = document.getElementById("btnIcon");
+            const togglePw = document.getElementById("togglePw");
 
-            form.addEventListener('submit', function(e) {
-                const email = document.getElementById('email');
-                const password = document.getElementById('password');
+            // Password show/hide toggle
+            togglePw.addEventListener("click", function () {
+                const isPw = passwordEl.type === "password";
+                passwordEl.type = isPw ? "text" : "password";
+                togglePw.setAttribute("aria-label", isPw ? "Hide password" : "Show password");
+            });
+
+            function setError(el, bad) {
+                el.style.borderColor = bad ? "#ef4444" : "rgba(255,255,255,0.11)";
+            }
+
+            form.addEventListener("submit", function (e) {
                 let valid = true;
 
-                if (!email.value || !email.value.includes('@') || !email.value.includes('.')) {
-                    email.style.borderColor = '#ef4444';
+                const emailVal = emailEl.value.trim();
+                if (!emailVal || !emailVal.includes("@") || !emailVal.includes(".")) {
+                    setError(emailEl, true);
                     valid = false;
                 } else {
-                    email.style.borderColor = 'rgba(255,255,255,0.1)';
+                    setError(emailEl, false);
                 }
 
-                if (!password.value || password.value.length < 6) {
-                    password.style.borderColor = '#ef4444';
+                if (!passwordEl.value || passwordEl.value.length < 6) {
+                    setError(passwordEl, true);
                     valid = false;
                 } else {
-                    password.style.borderColor = 'rgba(255,255,255,0.1)';
+                    setError(passwordEl, false);
                 }
 
                 if (!valid) {
                     e.preventDefault();
-                    const alertBox = document.createElement('div');
-                    alertBox.className = 'alert error';
-                    alertBox.textContent = 'Please enter a valid email and password (min. 6 characters).';
-                    const existingAlert = form.parentNode.querySelector('.alert');
-                    if (existingAlert) existingAlert.remove();
-                    form.parentNode.insertBefore(alertBox, form);
+                    showClientAlert("Please enter a valid email and password (min. 6 characters).");
+                    return;
                 }
+
+                // Show loading state so user knows request is in flight
+                loginBtn.disabled = true;
+                btnLabel.textContent = "Signing in…";
+                btnIcon.innerHTML = '<span class="spinner"></span>';
             });
 
-            ['email', 'password'].forEach(id => {
-                const el = document.getElementById(id);
-                if (el) {
-                    el.addEventListener('input', function() {
-                        this.style.borderColor = 'rgba(255,255,255,0.1)';
-                    });
-                }
+            function showClientAlert(msg) {
+                const old = document.querySelector(".flash-wrap");
+                if (old) old.remove();
+                const wrap = document.createElement("div");
+                wrap.className = "flash-wrap";
+                const box = document.createElement("div");
+                box.className = "alert error";
+                box.textContent = msg;
+                wrap.appendChild(box);
+                form.closest(".container").insertBefore(wrap, form.closest(".card"));
+            }
+
+            [emailEl, passwordEl].forEach(function (el) {
+                el.addEventListener("input", function () {
+                    setError(el, false);
+                });
             });
         })();
     </script>

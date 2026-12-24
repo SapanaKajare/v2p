@@ -14,7 +14,7 @@
 
         body {
             font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
-            background: #0f172a; /* deep navy like the reference */
+            background: #0f172a;
             color: #e2e8f0;
             min-height: 100vh;
             display: flex;
@@ -24,7 +24,7 @@
             -moz-osx-font-smoothing: grayscale;
         }
 
-        /* ----- navbar (clean, minimal, reliable) ----- */
+        /* ----- navbar ----- */
         .navbar {
             display: flex;
             justify-content: space-between;
@@ -85,7 +85,7 @@
             box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);
         }
 
-        /* ----- main container / card (centered, elevated) ----- */
+        /* ----- main container / card ----- */
         .container {
             flex: 1;
             display: flex;
@@ -95,35 +95,45 @@
         }
 
         .card {
-            background: #ffffff; /* crisp white like reference */
+            background: #ffffff;
             border-radius: 24px;
             padding: 2.25rem 2rem 2rem;
             width: 100%;
             max-width: 440px;
             box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5),
                         0 0 0 1px rgba(255, 255, 255, 0.05);
-            color: #1e293b; /* dark text on white */
+            color: #1e293b;
             transition: transform 0.2s ease;
         }
 
-        /* subtle gradient header (as in reference) */
+        /* ----- metal icon header ----- */
         .card-header {
             text-align: center;
             margin-bottom: 1.75rem;
         }
 
-        .card-header .brand-icon {
+        .brand-icon {
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            width: 48px;
-            height: 48px;
-            background: linear-gradient(135deg, #2563eb, #1e40af);
-            border-radius: 14px;
-            margin-bottom: 0.85rem;
-            color: white;
-            font-size: 1.8rem;
-            line-height: 1;
+            width: 56px;
+            height: 56px;
+            border-radius: 16px;
+            margin-bottom: 0.9rem;
+            /* brushed-metal gradient */
+            background: linear-gradient(145deg, #e5e7eb 0%, #cbd5e1 28%, #94a3b8 50%, #cbd5e1 72%, #f1f5f9 100%);
+            border: 1px solid #94a3b8;
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.9),
+                inset 0 -1px 0 rgba(0, 0, 0, 0.18),
+                0 4px 10px rgba(0, 0, 0, 0.25);
+            color: #1e293b;
+        }
+
+        .brand-icon svg {
+            width: 30px;
+            height: 30px;
+            display: block;
         }
 
         .card-header h2 {
@@ -141,7 +151,7 @@
             margin-bottom: 0;
         }
 
-        /* ----- form (clean, accessible, spacious) ----- */
+        /* ----- form ----- */
         form {
             display: flex;
             flex-direction: column;
@@ -239,17 +249,6 @@
             box-shadow: 0 6px 16px rgba(37, 99, 235, 0.45);
         }
 
-        .btn-face {
-            background: #16a34a;
-            color: #ffffff;
-            box-shadow: 0 4px 12px rgba(22, 163, 74, 0.3);
-        }
-
-        .btn-face:hover {
-            background: #15803d;
-            box-shadow: 0 6px 16px rgba(22, 163, 74, 0.4);
-        }
-
         .btn-icon {
             font-size: 1.2rem;
             line-height: 1;
@@ -293,7 +292,7 @@
             text-decoration: underline;
         }
 
-        /* ----- alerts (reliable, high contrast) ----- */
+        /* ----- alerts ----- */
         .alert {
             padding: 0.85rem 1.1rem;
             border-radius: 12px;
@@ -340,7 +339,7 @@
     </style>
 </head>
 <body>
-    <!-- Navbar: simple, professional, no role selector -->
+    <!-- Navbar -->
     <header class="navbar">
         <div class="brand">
             <a href="/">{{ t('app_name') }}</a>
@@ -356,9 +355,8 @@
         </nav>
     </header>
 
-    <!-- Main content: centered login card -->
+    <!-- Main content -->
     <main class="container">
-        <!-- Flash messages -->
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% if messages %}
                 <div style="width:100%;max-width:440px;margin-bottom:1rem;">
@@ -370,14 +368,25 @@
         {% endwith %}
 
         <section class="card" aria-labelledby="login-heading">
-            <!-- Header with icon + title (matching reference) -->
+            <!-- Metal icon header -->
             <div class="card-header">
-                <div class="brand-icon" aria-hidden="true">🔐</div>
+                <div class="brand-icon" aria-hidden="true">
+                    <!-- monochrome padlock (metal) -->
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                         stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="4" y="10.5" width="16" height="10.5" rx="2.5"
+                              fill="currentColor" stroke="none"/>
+                        <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" fill="none"/>
+                        <circle cx="12" cy="15.5" r="1.6" fill="#ffffff" stroke="none"/>
+                        <rect x="11.2" y="16.6" width="1.6" height="2.6" rx="0.8"
+                              fill="#ffffff" stroke="none"/>
+                    </svg>
+                </div>
                 <h2 id="login-heading">{{ t('login') }}</h2>
                 <p class="sub">{{ t('app_name') }}</p>
             </div>
 
-            <!-- Login form (no role field) -->
+            <!-- Login form (no face sign-in) -->
             <form method="POST" action="/login" novalidate>
                 <div class="form-group">
                     <label for="email">{{ t('email') }}</label>
@@ -411,20 +420,12 @@
                     </div>
                 </div>
 
-                <!-- Primary login button -->
                 <button class="btn btn-primary" type="submit">
                     <span class="btn-icon" aria-hidden="true">→</span>
                     {{ t('login') }}
                 </button>
-
-                <!-- Face sign-in (optional, as in reference) -->
-                <button class="btn btn-face" type="button" onclick="alert('Face authentication placeholder')">
-                    <span class="btn-icon" aria-hidden="true">📷</span>
-                    Sign In with Face
-                </button>
             </form>
 
-            <!-- Helpful text & links -->
             <p class="muted">
                 {{ t('no_account') }} <a href="/register">{{ t('register') }}</a>
             </p>
@@ -435,19 +436,17 @@
         </section>
     </main>
 
-    <!-- tiny script: optional client-side validation enhancement (reliable) -->
+    <!-- client-side validation -->
     <script>
         (function() {
             const form = document.querySelector('form');
             if (!form) return;
 
-            // Basic client-side validation for reliable UX (no role field)
             form.addEventListener('submit', function(e) {
                 const email = document.getElementById('email');
                 const password = document.getElementById('password');
                 let valid = true;
 
-                // simple email check
                 if (!email.value || !email.value.includes('@') || !email.value.includes('.')) {
                     email.style.borderColor = '#b91c1c';
                     valid = false;
@@ -455,7 +454,6 @@
                     email.style.borderColor = '#e2e8f0';
                 }
 
-                // password length
                 if (!password.value || password.value.length < 6) {
                     password.style.borderColor = '#b91c1c';
                     valid = false;
@@ -465,7 +463,6 @@
 
                 if (!valid) {
                     e.preventDefault();
-                    // Optionally show a small message – but keep it minimal
                     const alertBox = document.createElement('div');
                     alertBox.className = 'alert error';
                     alertBox.textContent = 'Please enter a valid email and password (min. 6 characters).';
@@ -475,7 +472,6 @@
                 }
             });
 
-            // clear error styles on input
             ['email', 'password'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) {

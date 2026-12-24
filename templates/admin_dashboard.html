@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>{{ t('admin_dashboard') }} – {{ t('app_name') }}</title>
+    <title>{{ t('admin_dashboard') }} - {{ t('app_name') }}</title>
     <style>
         :root {
             --bg-base: #070a12;
@@ -14,10 +14,6 @@
             --text-primary: #f1f5f9;
             --text-secondary: #94a3b8;
             --accent-blue: #3b82f6;
-            --accent-indigo: #6366f1;
-            --accent-green: #10b981;
-            --accent-amber: #f59e0b;
-            --accent-red: #ef4444;
             --radius-md: 12px;
             --radius-lg: 16px;
         }
@@ -43,18 +39,10 @@
         }
         .brand a { color: #fff; font-size: 20px; font-weight: 800; text-decoration: none; }
         .navbar nav { display: flex; gap: 14px; flex-wrap: wrap; }
-        .navbar nav a {
-            color: var(--text-secondary);
-            text-decoration: none;
-            font-size: 13.5px;
-            padding: 6px 10px;
-            border-radius: 8px;
-        }
+        .navbar nav a { color: var(--text-secondary); text-decoration: none; font-size: 13.5px; padding: 6px 10px; border-radius: 8px; }
         .navbar nav a:hover { background: var(--bg-elevated); color: #fff; }
         .navbar nav a.active { background: var(--accent-blue); color: #fff; }
-
         .container { flex: 1; max-width: 1180px; width: 100%; margin: 24px auto; padding: 0 20px 40px; }
-
         .stats-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -67,23 +55,14 @@
             border-radius: var(--radius-md);
             padding: 20px;
         }
-        .stat-label {
-            font-size: 11.5px;
-            text-transform: uppercase;
-            color: var(--text-secondary);
-            font-weight: 700;
-            margin-bottom: 8px;
-            letter-spacing: 0.5px;
-        }
+        .stat-label { font-size: 11.5px; text-transform: uppercase; color: var(--text-secondary); font-weight: 700; margin-bottom: 8px; }
         .stat-value { font-size: 32px; font-weight: 800; color: #fff; }
-
         .panel {
             background: var(--bg-surface);
             border: 1px solid var(--border-subtle);
             border-radius: var(--radius-lg);
             padding: 24px;
             margin-bottom: 26px;
-            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.3);
         }
         .panel-header {
             display: flex;
@@ -106,7 +85,6 @@
             border: 1px solid var(--border-subtle);
             margin-left: 8px;
         }
-
         .table-wrap { overflow-x: auto; }
         .table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
         .table th {
@@ -117,7 +95,6 @@
             border-bottom: 1px solid var(--border-subtle);
             font-size: 11px;
             text-transform: uppercase;
-            letter-spacing: 0.5px;
             white-space: nowrap;
         }
         .table td {
@@ -126,25 +103,22 @@
             color: var(--text-primary);
             vertical-align: top;
         }
-        .table tr:hover td { background: rgba(59, 130, 246, 0.04); }
-
         .badge {
             display: inline-block;
             padding: 3px 10px;
             border-radius: 999px;
             font-size: 11px;
             font-weight: 700;
-            background: rgba(59, 130, 246, 0.18);
+            background: rgba(59,130,246,0.18);
             color: #93c5fd;
             text-transform: capitalize;
         }
-        .badge.admin { background: rgba(239, 68, 68, 0.18); color: #fca5a5; }
-
+        .badge.admin { background: rgba(239,68,68,0.18); color: #fca5a5; }
         .btn {
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            background: var(--accent-blue);
             color: #fff;
             padding: 7px 12px;
             border-radius: 8px;
@@ -155,24 +129,11 @@
             cursor: pointer;
             white-space: nowrap;
         }
-        .btn:hover { transform: translateY(-1px); }
-        .btn.secondary {
-            background: var(--bg-elevated);
-            color: #e2e8f0;
-            border: 1px solid var(--border-subtle);
-        }
-        .btn.danger {
-            background: rgba(239, 68, 68, 0.18);
-            color: #fca5a5;
-            border: 1px solid rgba(239, 68, 68, 0.4);
-        }
-        .btn.danger:hover { background: rgba(239, 68, 68, 0.3); }
-
-        .rec-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-            gap: 14px;
-        }
+        .btn:hover { background: #2563eb; }
+        .btn.secondary { background: var(--bg-elevated); color: #e2e8f0; border: 1px solid var(--border-subtle); }
+        .btn.danger { background: rgba(239,68,68,0.18); color: #fca5a5; border: 1px solid rgba(239,68,68,0.4); }
+        .btn.danger:hover { background: rgba(239,68,68,0.3); }
+        .rec-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
         .rec-card {
             background: var(--bg-input);
             border: 1px solid var(--border-subtle);
@@ -187,16 +148,8 @@
         .rec-owner { font-size: 12px; color: #93c5fd; font-weight: 600; }
         audio { width: 100%; height: 36px; border-radius: 6px; }
         .rec-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-
-        .empty {
-            color: var(--text-secondary);
-            font-size: 13.5px;
-            padding: 14px 0;
-            text-align: center;
-        }
-
+        .empty { color: var(--text-secondary); font-size: 13.5px; padding: 14px 0; text-align: center; }
         .actions-cell { display: flex; gap: 6px; flex-wrap: wrap; }
-
         @media (max-width: 600px) {
             .navbar { flex-direction: column; align-items: flex-start; padding: 12px 16px; }
             .container { padding: 0 14px 30px; }
@@ -269,9 +222,7 @@
                             <td>{{ u.user_id }}</td>
                             <td>{{ u.name }}</td>
                             <td>{{ u.email }}</td>
-                            <td>
-                                <span class="badge {% if u.role == 'admin' %}admin{% endif %}">{{ u.role }}</span>
-                            </td>
+                            <td><span class="badge {% if u.role == 'admin' %}admin{% endif %}">{{ u.role }}</span></td>
                             <td>{{ (u.language or 'en')|upper }}</td>
                             <td>{{ u.created_at }}</td>
                             <td>
@@ -350,9 +301,7 @@
                     <div class="rec-card">
                         <div class="rec-name">{{ r.filename or ('Recording #' ~ r.recording_id) }}</div>
                         <div class="rec-owner">User: {{ r.user_name or ('User #' ~ r.user_id) }}</div>
-                        <div class="rec-meta">
-                            {{ t('created') }}: {{ r.created_at }} | {{ r.duration_sec or 0 }}s
-                        </div>
+                        <div class="rec-meta">{{ t('created') }}: {{ r.created_at }} | {{ r.duration_sec or 0 }}s</div>
                         <audio controls preload="none"
                                src="{{ url_for('admin_recording_file', recording_id=r.recording_id) }}"></audio>
                         <div class="rec-actions">
@@ -416,5 +365,6 @@
             </div>
         </section>
     </main>
+    <script src="{{ url_for('static', filename='nav.js') }}"></script>
 </body>
 </html>

@@ -14,43 +14,32 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            overflow: hidden;
         }
-        .splash { text-align: center; animation: fadeUp 0.9s ease-out; padding: 20px; }
+        .splash { text-align: center; padding: 20px; }
         .logo-ring {
-            width: 130px; height: 130px; margin: 0 auto 26px; border-radius: 50%;
+            width: 120px; height: 120px; margin: 0 auto 24px; border-radius: 16px;
             background: linear-gradient(135deg, #3b82f6, #6366f1);
             display: flex; align-items: center; justify-content: center;
-            font-size: 46px; font-weight: 800; color: #fff;
-            box-shadow: 0 0 60px rgba(59,130,246,0.55), 0 0 140px rgba(99,102,241,0.35);
-            position: relative;
+            font-size: 36px; font-weight: 800; color: #fff;
+            box-shadow: 0 0 40px rgba(59,130,246,0.45);
         }
-        .logo-ring::after {
-            content: ""; position: absolute; inset: -14px; border-radius: 50%;
-            border: 2px solid rgba(96,165,250,0.3); animation: pulse 2s infinite;
-        }
-        h1 { font-size: 30px; font-weight: 800; color: #fff; margin-bottom: 8px; letter-spacing: -0.5px; }
-        p { color: #94a3b8; font-size: 14.5px; margin-bottom: 26px; }
-        .loader { width: 220px; height: 5px; margin: 0 auto; background: #1e293b; border-radius: 999px; overflow: hidden; }
-        .loader-bar {
-            width: 45%; height: 100%;
-            background: linear-gradient(90deg, #3b82f6, #8b5cf6);
-            border-radius: 999px; animation: slide 1.4s infinite ease-in-out;
-        }
-        @keyframes fadeUp { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
+        h1 { font-size: 28px; font-weight: 800; color: #fff; margin-bottom: 8px; }
+        p { color: #94a3b8; font-size: 14px; margin-bottom: 22px; }
+        .loader { width: 200px; height: 4px; margin: 0 auto; background: #1e293b; border-radius: 999px; overflow: hidden; }
+        .loader-bar { width: 45%; height: 100%; background: linear-gradient(90deg, #3b82f6, #8b5cf6); border-radius: 999px; animation: slide 1.2s infinite ease-in-out; }
         @keyframes slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(320%); } }
-        @keyframes pulse { 0% { opacity: 0.6; transform: scale(1); } 70% { opacity: 0; transform: scale(1.25); } 100% { opacity: 0; transform: scale(1.25); } }
     </style>
 </head>
 <body>
     <div class="splash">
-        <div class="logo-ring">🎙️</div>
+        <div class="logo-ring">V2P</div>
         <h1>{{ t('app_name') }}</h1>
-        <p>AI + NLP Powered Procedure Documentation</p>
+        <p>AI and NLP powered procedure documentation</p>
         <div class="loader"><div class="loader-bar"></div></div>
     </div>
     <script>
-        setTimeout(() => { window.location.href = "/check-login"; }, 1800);
+        setTimeout(() => { window.location.href = "/check-login"; }, 1200);
     </script>
+    <script src="{{ url_for('static', filename='nav.js') }}"></script>
 </body>
 </html>

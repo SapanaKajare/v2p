@@ -16,9 +16,6 @@
             --text-secondary: #94a3b8;
             --text-muted: #64748b;
             --accent-blue: #3b82f6;
-            --accent-indigo: #6366f1;
-            --accent-green: #10b981;
-            --accent-amber: #f59e0b;
             --radius-sm: 8px;
             --radius-md: 12px;
             --radius-lg: 16px;
@@ -26,14 +23,13 @@
         }
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body {
-            font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+            font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
             background: var(--bg-base);
             color: var(--text-primary);
             min-height: 100vh;
             display: flex;
             flex-direction: column;
             line-height: 1.5;
-            -webkit-font-smoothing: antialiased;
         }
         .navbar {
             display: flex;
@@ -49,7 +45,7 @@
             flex-wrap: wrap;
             gap: 12px;
         }
-        .brand { color: #fff; font-size: 19px; font-weight: 800; letter-spacing: 0.5px; text-decoration: none; }
+        .brand { color: #fff; font-size: 19px; font-weight: 800; text-decoration: none; }
         .navbar nav { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
         .navbar nav a {
             color: var(--text-secondary);
@@ -58,14 +54,10 @@
             font-weight: 500;
             padding: 8px 14px;
             border-radius: var(--radius-sm);
-            transition: all 0.2s;
         }
         .navbar nav a:hover { color: var(--text-primary); background: var(--bg-elevated); }
-        .navbar nav a.active { color: #fff; background: var(--accent-blue); box-shadow: 0 2px 12px rgba(59, 130, 246, 0.35); }
-        .navbar nav a.danger:hover { color: #fca5a5; background: rgba(239, 68, 68, 0.1); }
-
+        .navbar nav a.active { color: #fff; background: var(--accent-blue); }
         .container { flex: 1; max-width: 1180px; width: 100%; margin: 28px auto; padding: 0 20px 40px; }
-
         .hero {
             background: linear-gradient(135deg, #10192d 0%, #16233f 55%, #0f172a 100%);
             border: 1px solid var(--border-subtle);
@@ -77,18 +69,15 @@
             align-items: center;
             flex-wrap: wrap;
             gap: 18px;
-            box-shadow: var(--shadow-card);
         }
-        .hero h1 { font-size: 26px; font-weight: 800; color: #fff; margin-bottom: 6px; letter-spacing: -0.3px; }
+        .hero h1 { font-size: 26px; font-weight: 800; color: #fff; margin-bottom: 6px; }
         .hero p { color: var(--text-secondary); font-size: 14px; }
         .hero-actions { display: flex; gap: 10px; flex-wrap: wrap; }
-
         .btn {
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            gap: 7px;
-            background: linear-gradient(135deg, var(--accent-blue), #2563eb);
+            background: var(--accent-blue);
             color: #fff;
             padding: 11px 18px;
             border-radius: var(--radius-sm);
@@ -97,15 +86,12 @@
             font-weight: 700;
             font-size: 13.5px;
             cursor: pointer;
-            transition: all 0.2s;
-            box-shadow: 0 4px 14px rgba(37, 99, 235, 0.3);
             white-space: nowrap;
         }
-        .btn:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(37, 99, 235, 0.45); }
-        .btn.secondary { background: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border-subtle); box-shadow: none; }
-        .btn.secondary:hover { background: #1e293b; border-color: #334155; box-shadow: none; }
+        .btn:hover { background: #2563eb; }
+        .btn.secondary { background: var(--bg-elevated); color: var(--text-primary); border: 1px solid var(--border-subtle); }
+        .btn.secondary:hover { background: #1e293b; }
         .btn.sm { padding: 7px 12px; font-size: 12.5px; border-radius: 7px; }
-
         .stats-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -117,18 +103,15 @@
             border: 1px solid var(--border-subtle);
             border-radius: var(--radius-md);
             padding: 20px;
-            box-shadow: var(--shadow-card);
         }
         .stat-label { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-muted); margin-bottom: 8px; font-weight: 700; }
-        .stat-value { font-size: 32px; font-weight: 800; color: #fff; line-height: 1.1; }
-
+        .stat-value { font-size: 32px; font-weight: 800; color: #fff; }
         .panel {
             background: var(--bg-surface);
             border: 1px solid var(--border-subtle);
             border-radius: var(--radius-lg);
             padding: 24px;
             margin-bottom: 26px;
-            box-shadow: var(--shadow-card);
         }
         .panel-header {
             display: flex;
@@ -140,7 +123,7 @@
             padding-bottom: 14px;
             border-bottom: 1px solid var(--border-subtle);
         }
-        .panel-header h2 { font-size: 17px; font-weight: 700; color: #fff; display: flex; align-items: center; gap: 8px; }
+        .panel-header h2 { font-size: 17px; font-weight: 700; color: #fff; }
         .count-pill {
             background: var(--bg-elevated);
             color: var(--text-secondary);
@@ -149,8 +132,8 @@
             padding: 3px 10px;
             border-radius: 999px;
             border: 1px solid var(--border-subtle);
+            margin-left: 8px;
         }
-
         .search-wrapper { margin-bottom: 16px; }
         .search-input {
             width: 100%;
@@ -162,8 +145,6 @@
             font-size: 13.5px;
             outline: none;
         }
-        .search-input:focus { border-color: var(--border-focus); box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18); }
-
         .proc-item {
             background: var(--bg-input);
             border: 1px solid var(--border-subtle);
@@ -175,14 +156,10 @@
             align-items: center;
             gap: 14px;
             flex-wrap: wrap;
-            transition: all 0.2s;
         }
-        .proc-item:hover { border-color: var(--accent-blue); background: #0d1424; }
         .proc-title { font-size: 15px; font-weight: 700; color: #fff; margin-bottom: 4px; }
         .proc-meta { font-size: 12.5px; color: var(--text-secondary); display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
         .category-pill { background: rgba(99, 102, 241, 0.14); color: #a5b4fc; padding: 2px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 600; }
-        .proc-actions { display: flex; gap: 8px; align-items: center; }
-
         .rec-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
         .rec-card {
             background: var(--bg-input);
@@ -194,26 +171,20 @@
             gap: 12px;
         }
         .rec-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
-        .rec-name { font-size: 13.5px; font-weight: 700; color: #fff; word-break: break-word; line-height: 1.35; }
-        .rec-duration { background: rgba(16, 185, 129, 0.14); color: #34d399; padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+        .rec-name { font-size: 13.5px; font-weight: 700; color: #fff; word-break: break-word; }
+        .rec-duration { background: rgba(16, 185, 129, 0.14); color: #34d399; padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700; }
         .rec-meta { font-size: 12px; color: var(--text-muted); }
         audio { width: 100%; height: 38px; border-radius: 8px; }
-        .rec-actions { display: flex; gap: 8px; justify-content: flex-end; }
-
         .empty-state { text-align: center; padding: 40px 20px; color: var(--text-muted); font-size: 14px; }
         .empty-state strong { display: block; color: var(--text-secondary); margin-bottom: 4px; font-size: 15px; }
-
         @media (max-width: 768px) {
-            .navbar { flex-direction: column; align-items: flex-start; padding: 12px 16px; gap: 8px; }
-            .navbar nav { width: 100%; overflow-x: auto; padding-bottom: 4px; }
+            .navbar { flex-direction: column; align-items: flex-start; padding: 12px 16px; }
             .container { padding: 0 14px 30px; margin: 18px auto; }
             .hero { padding: 20px; }
             .hero h1 { font-size: 21px; }
             .hero-actions { width: 100%; }
-            .hero-actions .btn { flex: 1; }
             .panel { padding: 18px; }
             .proc-item { flex-direction: column; align-items: stretch; }
-            .proc-actions { width: 100%; justify-content: flex-end; }
             .rec-grid { grid-template-columns: 1fr; }
         }
     </style>
@@ -226,7 +197,7 @@
             <a href="/translator">{{ t('friend_translator') }}</a>
             <a href="/dashboard" class="active">{{ t('dashboard') }}</a>
             <a href="/profile">{{ t('profile') }}</a>
-            <a href="/logout" class="danger">{{ t('logout') }}</a>
+            <a href="/logout">{{ t('logout') }}</a>
         </nav>
     </header>
 
@@ -234,7 +205,7 @@
         <section class="hero">
             <div>
                 <h1>{{ t('welcome') }}, {{ session.get('user_name', 'User') }}</h1>
-                <p>{{ t('app_name') }} — {{ t('dashboard') }}</p>
+                <p>{{ t('app_name') }} - {{ t('dashboard') }}</p>
             </div>
             <div class="hero-actions">
                 <a class="btn" href="/voice-to-procedure">{{ t('new_procedure') }}</a>
@@ -266,18 +237,12 @@
                 <h2>{{ t('procedures') }} <span class="count-pill">{{ procedures|length }}</span></h2>
                 <a class="btn sm" href="/voice-to-procedure">{{ t('new_procedure') }}</a>
             </div>
-
             {% if procedures %}
                 <div class="search-wrapper">
-                    <input
-                        type="text"
-                        id="searchInput"
-                        class="search-input"
-                        placeholder="{{ t('search') }} {{ t('procedures')|lower }}..."
-                        onkeyup="filterProcedures()"
-                    >
+                    <input type="text" id="searchInput" class="search-input"
+                           placeholder="{{ t('search') }} {{ t('procedures')|lower }}..."
+                           onkeyup="filterProcedures()">
                 </div>
-
                 <div id="proceduresList">
                     {% for p in procedures %}
                     <div class="proc-item" data-title="{{ p.title|lower }}">
@@ -288,7 +253,7 @@
                                 <span>{{ p.created_at }}</span>
                             </div>
                         </div>
-                        <div class="proc-actions">
+                        <div>
                             <a class="btn sm" href="{{ url_for('view_procedure', procedure_id=p.procedure_id) }}">{{ t('view') }}</a>
                         </div>
                     </div>
@@ -306,7 +271,6 @@
             <div class="panel-header">
                 <h2>{{ t('recordings') }} <span class="count-pill">{{ recordings|length }}</span></h2>
             </div>
-
             {% if recordings %}
                 <div class="rec-grid">
                     {% for r in recordings %}
@@ -317,12 +281,10 @@
                         </div>
                         <div class="rec-meta">{{ r.created_at }}</div>
                         <audio controls preload="none" src="{{ url_for('recording_file', recording_id=r.recording_id) }}"></audio>
-                        <div class="rec-actions">
-                            <a class="btn sm secondary"
-                               href="{{ url_for('recording_file', recording_id=r.recording_id, download=1) }}">
-                                Download
-                            </a>
-                        </div>
+                        <a class="btn sm secondary"
+                           href="{{ url_for('recording_file', recording_id=r.recording_id, download=1) }}">
+                            Download
+                        </a>
                     </div>
                     {% endfor %}
                 </div>
@@ -345,5 +307,6 @@
             });
         }
     </script>
+    <script src="{{ url_for('static', filename='nav.js') }}"></script>
 </body>
 </html>

@@ -1,12 +1,9 @@
-{# ============================================================
-   templates/voice_to_procedure.html
-   ============================================================ #}
 <!DOCTYPE html>
 <html lang="{{ current_lang }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>{{ t('speak') }} – {{ t('app_name') }}</title>
+    <title>{{ t('speak') }} - {{ t('app_name') }}</title>
     <link rel="manifest" href="/static/manifest.json">
     <meta name="theme-color" content="#16264e">
     <style>
@@ -14,7 +11,6 @@
         :root {
             --bg-card: #16264e;
             --bg-card-2: #122046;
-            --bg-deep: #070f24;
             --line: rgba(255, 255, 255, 0.09);
             --text: #eef3ff;
             --text-dim: #9fb2d6;
@@ -23,7 +19,6 @@
             --accent-soft: #8fa8ff;
             --danger: #ef4444;
             --danger-2: #b91c1c;
-            --ok: #22c55e;
             --safe-b: env(safe-area-inset-bottom, 0px);
         }
         html, body {
@@ -32,197 +27,108 @@
             background: radial-gradient(1100px 650px at 50% 5%, #1d3a85 0%, #102454 38%, #0a1838 68%, #060f24 100%);
             color: var(--text);
             font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-            -webkit-font-smoothing: antialiased;
         }
         .app {
             height: 100vh; height: 100dvh;
             display: flex; flex-direction: column; align-items: center; justify-content: space-between;
             padding: 8px 14px calc(12px + var(--safe-b)); gap: 8px; overflow: hidden;
         }
-        /* topbar */
-        .topbar {
-            width: 100%; max-width: 760px; display: flex; justify-content: space-between;
-            align-items: center; gap: 8px; flex-shrink: 0;
-        }
-        .brand { display: flex; align-items: center; gap: 8px; color: #fff; font-size: 19px; font-weight: 800; letter-spacing: 0.5px; }
-        .brand .brand-metal {
-            width: 30px; height: 30px; border-radius: 9px;
-            background: linear-gradient(145deg, #f8fafc 0%, #cbd5e1 30%, #94a3b8 55%, #cbd5e1 78%, #f1f5f9 100%);
-            border: 1px solid #64748b; display: flex; align-items: center; justify-content: center;
-            box-shadow: inset 0 1px 0 rgba(255,255,255,.9), inset 0 -1px 0 rgba(0,0,0,.25), 0 3px 8px rgba(0,0,0,.4);
-            color: #0f172a;
-        }
+        .topbar { width: 100%; max-width: 760px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-shrink: 0; }
+        .brand { color: #fff; font-size: 19px; font-weight: 800; letter-spacing: 0.5px; }
         .topbar-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
-        .topbar-right a {
-            color: var(--text-dim); text-decoration: none; font-size: 12.5px; font-weight: 500;
-            transition: color .15s ease;
-        }
+        .topbar-right a { color: var(--text-dim); text-decoration: none; font-size: 12.5px; font-weight: 500; }
         .topbar-right a:hover { color: var(--accent-soft); }
-        .lang-select {
-            background: rgba(255,255,255,0.07); color: var(--text);
-            border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; font-size: 12px; font-weight: 600;
-        }
-        /* tabs */
+        .lang-select { background: rgba(255,255,255,0.07); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; font-size: 12px; font-weight: 600; }
         .tabs { display: flex; width: 100%; max-width: 700px; gap: 6px; flex-shrink: 0; }
         .tab {
             flex: 1; background: rgba(8, 16, 38, 0.55); border: 1px solid var(--line);
             color: #cbd5e1; padding: 9px 6px; border-radius: 10px; cursor: pointer;
             font-size: 12px; font-weight: 700; text-align: center; white-space: nowrap;
-            overflow: hidden; text-overflow: ellipsis; display: inline-flex;
-            align-items: center; justify-content: center; gap: 6px;
-            transition: background .15s ease, border-color .15s ease;
+            overflow: hidden; text-overflow: ellipsis; transition: background 0.15s;
         }
-        .tab svg { width: 15px; height: 15px; display: block; }
-        .tab.active { background: linear-gradient(135deg, var(--accent), var(--accent-2)); border-color: var(--accent); color: #fff; box-shadow: 0 4px 14px rgba(59,99,230,.4); }
-        /* stage */
-        .assistant {
-            flex: 1; display: flex; flex-direction: column; align-items: center;
-            justify-content: center; width: 100%; max-width: 700px; overflow: hidden; min-height: 0;
-        }
+        .tab.active { background: linear-gradient(135deg, var(--accent), var(--accent-2)); border-color: var(--accent); color: #fff; }
+        .assistant { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; max-width: 700px; overflow: hidden; min-height: 0; }
         .panel { display: none; width: 100%; flex-direction: column; align-items: center; }
         .panel.active { display: flex; }
-        /* orb */
         .orb {
             position: relative; width: 180px; height: 180px; border-radius: 50%;
             background: radial-gradient(circle at 30% 30%, #5b86ff, var(--accent-2) 45%, var(--bg-card-2) 85%);
             display: flex; align-items: center; justify-content: center;
             cursor: pointer; border: none; color: inherit;
-            box-shadow: 0 0 40px rgba(79,124,255,.45), 0 0 100px rgba(79,124,255,.25), inset 0 0 50px rgba(255,255,255,.08);
-            transition: transform .15s ease, box-shadow .2s ease;
+            box-shadow: 0 0 40px rgba(79,124,255,0.45);
             user-select: none; flex-shrink: 0;
         }
-        .orb:hover:not([disabled]) { transform: scale(1.02); }
-        .orb:focus-visible { outline: none; box-shadow: 0 0 0 4px rgba(143,168,255,.6), 0 0 40px rgba(79,124,255,.45); }
-        .orb[disabled] { opacity: .45; cursor: not-allowed; }
         .orb.recording {
             background: radial-gradient(circle at 30% 30%, var(--danger), var(--danger-2) 45%, var(--bg-card-2) 85%);
-            box-shadow: 0 0 60px rgba(239,68,68,.6), 0 0 140px rgba(239,68,68,.4);
             animation: orbPulse 1.4s infinite;
         }
         @keyframes orbPulse {
-            0% { box-shadow: 0 0 0 0 rgba(239,68,68,.6), 0 0 60px rgba(239,68,68,.6); }
-            70% { box-shadow: 0 0 0 26px rgba(239,68,68,0), 0 0 100px rgba(239,68,68,.4); }
-            100% { box-shadow: 0 0 0 0 rgba(239,68,68,0), 0 0 60px rgba(239,68,68,.6); }
+            0% { box-shadow: 0 0 0 0 rgba(239,68,68,0.6); }
+            70% { box-shadow: 0 0 0 26px rgba(239,68,68,0); }
+            100% { box-shadow: 0 0 0 0 rgba(239,68,68,0); }
         }
-        .orb .mic-icon { width: 68px; height: 68px; display: block; pointer-events: none; }
-        .orb .mic-icon svg { width: 100%; height: 100%; display: block; color: #fff; }
-
-        .ring {
-            position: absolute; inset: -16px; border-radius: 50%;
-            border: 2px solid rgba(79,124,255,.35); animation: ringRotate 9s linear infinite; pointer-events: none;
-        }
-        .ring.two { inset: -32px; border-color: rgba(79,124,255,.15); animation-duration: 15s; animation-direction: reverse; }
-        @keyframes ringRotate { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-
+        .mic-icon { font-size: 54px; font-weight: 800; color: #fff; }
+        .ring { position: absolute; inset: -16px; border-radius: 50%; border: 2px solid rgba(79,124,255,0.35); pointer-events: none; }
+        .ring.two { inset: -32px; border-color: rgba(79,124,255,0.15); }
         .status { margin-top: 12px; font-size: 15px; font-weight: 600; color: #93c5fd; text-align: center; min-height: 20px; }
         .status.recording { color: #fca5a5; }
         .status.ok { color: #86efac; }
         .status.error { color: #fca5a5; }
-        .timer { margin-top: 2px; font-size: 12.5px; font-variant-numeric: tabular-nums; color: var(--text-dim); min-height: 16px; }
-
-        .waveform { display: flex; gap: 5px; align-items: flex-end; height: 24px; margin-top: 6px; opacity: .15; transition: opacity .3s ease; }
+        .timer { margin-top: 2px; font-size: 12.5px; color: var(--text-dim); min-height: 16px; }
+        .waveform { display: flex; gap: 5px; align-items: flex-end; height: 24px; margin-top: 6px; opacity: 0.15; }
         .waveform.active { opacity: 1; }
         .waveform span { width: 5px; border-radius: 3px; background: linear-gradient(180deg, var(--accent-soft), var(--accent-2)); height: 8px; }
         .waveform.active span { animation: wave 1s infinite ease-in-out; }
-        .waveform span:nth-child(1) { animation-delay: 0s; }
-        .waveform span:nth-child(2) { animation-delay: .1s; }
-        .waveform span:nth-child(3) { animation-delay: .2s; }
-        .waveform span:nth-child(4) { animation-delay: .3s; }
-        .waveform span:nth-child(5) { animation-delay: .4s; }
-        .waveform span:nth-child(6) { animation-delay: .3s; }
-        .waveform span:nth-child(7) { animation-delay: .2s; }
-        .waveform span:nth-child(8) { animation-delay: .1s; }
-        .waveform span:nth-child(9) { animation-delay: 0s; }
         @keyframes wave { 0%,100% { height: 8px; } 50% { height: 22px; } }
-
         .upload-label {
             display: flex; align-items: center; justify-content: center; gap: 8px;
-            width: 100%; text-align: center; background: rgba(8,16,38,.55);
-            border: 1px dashed rgba(255,255,255,.22); padding: 16px; border-radius: 10px;
+            width: 100%; text-align: center; background: rgba(8,16,38,0.55);
+            border: 1px dashed rgba(255,255,255,0.22); padding: 16px; border-radius: 10px;
             cursor: pointer; color: #cbd5e1; font-size: 13px;
         }
-        .upload-label svg { width: 18px; height: 18px; }
-        .upload-label:hover { border-color: var(--accent-soft); background: rgba(8,16,38,.85); }
+        .upload-label:hover { border-color: var(--accent-soft); background: rgba(8,16,38,0.85); }
         .upload-hint { margin-top: 8px; font-size: 12px; color: var(--text-dim); text-align: center; min-height: 16px; }
-
-        /* bottom */
         .bottom-panel { width: 100%; max-width: 700px; flex-shrink: 0; display: flex; flex-direction: column; gap: 6px; }
         .bottom-panel form { display: flex; flex-direction: column; gap: 6px; }
         .transcript-wrap { position: relative; }
         .transcript-box {
-            width: 100%; background: rgba(7,14,34,.72); border: 1px solid rgba(255,255,255,.11);
+            width: 100%; background: rgba(7,14,34,0.72); border: 1px solid rgba(255,255,255,0.11);
             border-radius: 10px; padding: 10px 12px 22px; font-size: 13px; color: var(--text);
-            resize: none; height: 54px; max-height: 140px; outline: none; font-family: inherit; line-height: 1.45;
+            resize: none; height: 54px; max-height: 140px; outline: none; font-family: inherit;
         }
         .transcript-box::placeholder { color: #6f84ad; }
-        .transcript-box:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(79,124,255,.22); }
-        .char-count { position: absolute; right: 10px; bottom: 6px; font-size: 11px; color: #6f84ad; font-variant-numeric: tabular-nums; pointer-events: none; }
-
+        .char-count { position: absolute; right: 10px; bottom: 6px; font-size: 11px; color: #6f84ad; pointer-events: none; }
         .error-box {
-            background: rgba(127,29,29,.65); border: 1px solid var(--danger-2); color: #fecaca;
+            background: rgba(127,29,29,0.65); border: 1px solid var(--danger-2); color: #fecaca;
             padding: 8px 10px; border-radius: 8px; font-size: 12px; display: none;
             white-space: pre-wrap; word-break: break-word; line-height: 1.4;
         }
         .error-box.visible { display: block; }
-
         .row-actions { display: flex; gap: 8px; width: 100%; }
         .btn {
-            flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+            flex: 1; display: inline-flex; align-items: center; justify-content: center;
             background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff;
             padding: 12px 14px; border: none; border-radius: 10px; font-size: 13.5px; font-weight: 700;
-            cursor: pointer; box-shadow: 0 6px 18px rgba(59,99,230,.4); text-align: center; text-decoration: none;
-            transition: transform .1s ease, box-shadow .15s ease, opacity .15s ease;
+            cursor: pointer; text-decoration: none;
         }
-        .btn:hover:not([disabled]) { box-shadow: 0 8px 22px rgba(59,99,230,.55); }
-        .btn:active:not([disabled]) { transform: scale(.99); }
-        .btn[disabled] { opacity: .6; cursor: not-allowed; box-shadow: none; }
-        .spinner { width: 15px; height: 15px; border: 2px solid rgba(255,255,255,.35); border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; }
-        @keyframes spin { to { transform: rotate(360deg); } }
-
-        audio { display: none; }
+        .btn[disabled] { opacity: 0.6; cursor: not-allowed; }
         input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
-
         @media (max-width: 600px) {
-            .app { padding: 6px 10px calc(10px + var(--safe-b)); gap: 6px; }
             .orb { width: 150px; height: 150px; }
-            .orb .mic-icon { width: 52px; height: 52px; }
-            .ring { inset: -12px; } .ring.two { inset: -24px; }
-            .status { font-size: 13.5px; margin-top: 8px; }
-            .transcript-box { height: 50px; font-size: 12.5px; }
-            .btn { padding: 11px; font-size: 13px; }
+            .mic-icon { font-size: 44px; }
             .tab { font-size: 11.5px; padding: 8px 4px; }
-            .topbar-right a { font-size: 12px; }
-        }
-        @media (max-height: 680px) {
-            .orb { width: 130px; height: 130px; }
-            .orb .mic-icon { width: 44px; height: 44px; }
-            .waveform { display: none; }
-            .transcript-box { height: 44px; }
-            .timer { display: none; }
-        }
-        @media (prefers-reduced-motion: reduce) {
-            .ring, .ring.two, .orb.recording, .waveform.active span, .spinner { animation: none !important; }
-            .orb, .btn, .tab { transition: none; }
         }
     </style>
 </head>
 <body>
     <div class="app">
         <header class="topbar">
-            <div class="brand">
-                <span class="brand-metal" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M12 3v10"/><path d="M8 7a4 4 0 0 1 8 0v4a4 4 0 0 1-8 0z"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/>
-                    </svg>
-                </span>
-                V2P
-            </div>
-            <nav class="topbar-right" aria-label="Primary">
+            <div class="brand">V2P</div>
+            <nav class="topbar-right">
                 <a href="/translator">{{ t('friend_translator') }}</a>
                 <a href="/dashboard">{{ t('dashboard') }}</a>
                 <a href="/logout">{{ t('logout') }}</a>
-                <select class="lang-select" aria-label="{{ t('language') }}"
-                        onchange="location.href='/set-language/' + this.value">
+                <select class="lang-select" onchange="location.href='/set-language/' + this.value">
                     {% for l in available_langs %}
                         <option value="{{ l }}" {% if l == current_lang %}selected{% endif %}>{{ l|upper }}</option>
                     {% endfor %}
@@ -230,57 +136,34 @@
             </nav>
         </header>
 
-        <div class="tabs" role="tablist" aria-label="Input mode">
-            <button type="button" role="tab" class="tab active" data-tab="voice"
-                    aria-selected="true" onclick="switchTab('voice')">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg>
-                {{ t('speak') }}
-            </button>
-            <button type="button" role="tab" class="tab" data-tab="upload"
-                    aria-selected="false" onclick="switchTab('upload')">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="M6 10l6-6 6 6"/><path d="M4 20h16"/></svg>
-                {{ t('upload_audio') }}
-            </button>
-            <button type="button" role="tab" class="tab" data-tab="manual"
-                    aria-selected="false" onclick="switchTab('manual')">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4l10-10-4-4L4 16v4z"/><path d="M14 6l4 4"/></svg>
-                {{ t('manual_create') }}
-            </button>
+        <div class="tabs">
+            <button type="button" class="tab active" data-tab="voice" onclick="switchTab('voice')">{{ t('speak') }}</button>
+            <button type="button" class="tab" data-tab="upload" onclick="switchTab('upload')">{{ t('upload_audio') }}</button>
+            <button type="button" class="tab" data-tab="manual" onclick="switchTab('manual')">{{ t('manual_create') }}</button>
         </div>
 
         <main class="assistant">
-            <section class="panel active" id="voicePanel" aria-label="Voice recording">
-                <button type="button" class="orb" id="orb" aria-label="Start or stop voice recording">
-                    <span class="ring" aria-hidden="true"></span>
-                    <span class="ring two" aria-hidden="true"></span>
-                    <span class="mic-icon" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-                            <rect x="9" y="2" width="6" height="12" rx="3"/>
-                            <path d="M5 11a7 7 0 0 0 14 0"/>
-                            <path d="M12 18v3"/>
-                            <path d="M8 21h8"/>
-                        </svg>
-                    </span>
+            <section class="panel active" id="voicePanel">
+                <button type="button" class="orb" id="orb">
+                    <span class="ring"></span>
+                    <span class="ring two"></span>
+                    <span class="mic-icon">MIC</span>
                 </button>
-                <div class="status" id="assistantStatus" role="status" aria-live="polite">{{ t('not_recording') }}</div>
-                <div class="timer" id="timer" aria-live="off"></div>
-                <div class="waveform" id="waveform" aria-hidden="true">
-                    <span></span><span></span><span></span>
-                    <span></span><span></span><span></span>
-                    <span></span><span></span><span></span>
+                <div class="status" id="assistantStatus">{{ t('not_recording') }}</div>
+                <div class="timer" id="timer"></div>
+                <div class="waveform" id="waveform">
+                    <span></span><span></span><span></span><span></span><span></span>
+                    <span></span><span></span><span></span><span></span>
                 </div>
             </section>
 
-            <section class="panel" id="uploadPanel" aria-label="Upload audio file">
-                <label class="upload-label" for="uploadInput">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="M6 10l6-6 6 6"/><path d="M4 20h16"/></svg>
-                    Choose audio file
-                </label>
+            <section class="panel" id="uploadPanel">
+                <label class="upload-label" for="uploadInput">Choose audio file</label>
                 <input type="file" id="uploadInput" accept="audio/*">
-                <div class="upload-hint" id="uploadHint">Supported: MP3, WAV, WEBM, M4A · max 50 MB</div>
+                <div class="upload-hint" id="uploadHint">Supported: MP3, WAV, WEBM, M4A - max 50 MB</div>
             </section>
 
-            <section class="panel" id="manualPanel" aria-label="Manual text entry">
+            <section class="panel" id="manualPanel">
                 <div class="status" style="color: var(--text-dim); font-weight: 500; font-size: 13px;">
                     Type or paste your text below, then press Continue.
                 </div>
@@ -289,18 +172,18 @@
 
         <div class="bottom-panel">
             <form method="POST" action="/voice-to-procedure" enctype="multipart/form-data" id="voiceForm">
-                <input type="file" id="audioFile" name="audio" accept="audio/*" tabindex="-1" aria-hidden="true">
-                <audio id="audioPlayback" controls></audio>
-                <div id="errorBox" class="error-box" role="alert" aria-live="assertive"></div>
+                <input type="file" id="audioFile" name="audio" accept="audio/*" style="display:none;">
+                <audio id="audioPlayback" controls style="display:none;"></audio>
+                <div id="errorBox" class="error-box"></div>
                 <div class="transcript-wrap">
                     <textarea id="transcript" name="transcript" class="transcript-box"
-                              aria-label="Transcript" maxlength="5000"
-                              placeholder="Your voice transcript will appear here, or type manually…"></textarea>
-                    <span class="char-count" id="charCount" aria-hidden="true">0 / 5000</span>
+                              maxlength="5000"
+                              placeholder="Your voice transcript will appear here, or type manually..."></textarea>
+                    <span class="char-count" id="charCount">0 / 5000</span>
                 </div>
                 <div class="row-actions">
                     <button class="btn" type="submit" id="continueBtn">
-                        <span id="continueLabel">Continue →</span>
+                        <span id="continueLabel">Continue</span>
                     </button>
                 </div>
             </form>
@@ -308,53 +191,27 @@
     </div>
 
     <script>
-    (function () {
-        "use strict";
-
-        /* ---------- Service worker ---------- */
-        if ("serviceWorker" in navigator &&
-            (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
-            window.addEventListener("load", () => {
-                navigator.serviceWorker.register("/sw.js").catch(err => console.warn("SW:", err));
-            });
-        }
-
-        /* ---------- DOM ---------- */
-        const orb             = document.getElementById("orb");
+        const orb = document.getElementById("orb");
         const assistantStatus = document.getElementById("assistantStatus");
-        const waveform        = document.getElementById("waveform");
-        const timerEl         = document.getElementById("timer");
-        const audioPlayback   = document.getElementById("audioPlayback");
-        const audioFileInput  = document.getElementById("audioFile");
-        const transcript      = document.getElementById("transcript");
-        const charCount       = document.getElementById("charCount");
-        const errorBox        = document.getElementById("errorBox");
-        const form            = document.getElementById("voiceForm");
-        const uploadInput     = document.getElementById("uploadInput");
-        const uploadHint      = document.getElementById("uploadHint");
-        const continueBtn     = document.getElementById("continueBtn");
-        const continueLabel   = document.getElementById("continueLabel");
+        const waveform = document.getElementById("waveform");
+        const timerEl = document.getElementById("timer");
+        const audioPlayback = document.getElementById("audioPlayback");
+        const audioFileInput = document.getElementById("audioFile");
+        const transcript = document.getElementById("transcript");
+        const charCount = document.getElementById("charCount");
+        const errorBox = document.getElementById("errorBox");
+        const form = document.getElementById("voiceForm");
+        const uploadInput = document.getElementById("uploadInput");
+        const uploadHint = document.getElementById("uploadHint");
+        const continueBtn = document.getElementById("continueBtn");
 
-        /* ---------- Config ---------- */
-        const MIN_RECORD_SECONDS = 1;
-        const MAX_TRANSCRIPT_CHARS = 5000;
-        const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
-        const CHUNK_ROTATE_MS = 30000;   /* rotate recorder every 30s → unlimited recording */
-
-        /* ---------- State ---------- */
         let mediaRecorder = null;
         let activeStream = null;
         let recordedChunks = [];
         let isRecording = false;
         let recordStartTime = 0;
         let timerInterval = null;
-        let rotateInterval = null;
-        let isTranscribing = false;
-        let transcribeAbort = null;
-        let recorderSession = 0;
-        let currentFile = null;
 
-        /* ---------- Helpers ---------- */
         function setStatus(text, cls) {
             assistantStatus.textContent = text;
             assistantStatus.classList.remove("recording", "ok", "error");
@@ -368,385 +225,153 @@
             errorBox.textContent = "";
             errorBox.classList.remove("visible");
         }
-        function fmtTime(sec) {
-            const s = Math.floor(sec);
-            const m = Math.floor(s / 60);
-            const r = s % 60;
-            return (m > 0 ? m + ":" : "") + String(r).padStart(2, "0");
-        }
-        function updateCharCount() {
-            charCount.textContent = transcript.value.length + " / " + MAX_TRANSCRIPT_CHARS;
-        }
-        function autoGrowTranscript() {
-            transcript.style.height = "auto";
-            transcript.style.height = Math.min(transcript.scrollHeight + 2, 140) + "px";
-        }
-        function setContinueBusy(busy, label) {
-            continueBtn.disabled = busy;
-            continueLabel.textContent = busy ? (label || "Working…") : "Continue →";
-            if (busy) {
-                if (!continueBtn.querySelector(".spinner")) {
-                    const sp = document.createElement("span");
-                    sp.className = "spinner";
-                    continueBtn.prepend(sp);
-                }
-            } else {
-                const sp = continueBtn.querySelector(".spinner");
-                if (sp) sp.remove();
-            }
-        }
-        function pickMimeType() {
-            const candidates = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
-            if (typeof MediaRecorder === "undefined") return "";
-            for (const c of candidates) {
-                if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(c)) return c;
-            }
-            return "";
-        }
-        function extFromMime(mime) {
-            if (!mime) return "webm";
-            if (mime.includes("mp4")) return "m4a";
-            if (mime.includes("mpeg")) return "mp3";
-            if (mime.includes("wav")) return "wav";
-            if (mime.includes("ogg")) return "ogg";
-            return "webm";
-        }
-        function stopStreamTracks() {
-            if (activeStream) {
-                activeStream.getTracks().forEach(t => { try { t.stop(); } catch (_) {} });
-                activeStream = null;
-            }
-        }
-        function stopTimer() {
-            if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
-            if (rotateInterval) { clearInterval(rotateInterval); rotateInterval = null; }
-        }
-        function setAudioFile(file) {
-            currentFile = file;
-            try {
-                const dt = new DataTransfer();
-                dt.items.add(file);
-                audioFileInput.files = dt.files;
-            } catch (_) { /* old Safari */ }
-            try { if (audioPlayback.src) URL.revokeObjectURL(audioPlayback.src); } catch (_) {}
-            try { audioPlayback.src = URL.createObjectURL(file); } catch (_) {}
-        }
-
-        /* ---------- Tabs ---------- */
-        const panels = {
-            voice: document.getElementById("voicePanel"),
-            upload: document.getElementById("uploadPanel"),
-            manual: document.getElementById("manualPanel")
-        };
         function switchTab(name) {
-            if (!panels[name]) return;
-            if (name !== "voice" && isRecording) { stopRecording(); }
+            if (name !== "voice" && isRecording) stopRecording();
             document.querySelectorAll(".tab").forEach(t => {
-                const active = t.getAttribute("data-tab") === name;
-                t.classList.toggle("active", active);
-                t.setAttribute("aria-selected", active ? "true" : "false");
+                t.classList.toggle("active", t.getAttribute("data-tab") === name);
             });
-            Object.keys(panels).forEach(k => panels[k].classList.toggle("active", k === name));
+            document.getElementById("voicePanel").classList.toggle("active", name === "voice");
+            document.getElementById("uploadPanel").classList.toggle("active", name === "upload");
+            document.getElementById("manualPanel").classList.toggle("active", name === "manual");
             if (name === "manual") transcript.focus();
         }
         window.switchTab = switchTab;
 
-        /* ---------- Recording (unlimited via rotating chunks) ---------- */
-        const canRecord = !!(navigator.mediaDevices && window.MediaRecorder);
-        if (!canRecord) {
-            orb.disabled = true;
-            setStatus("Voice recording is not supported in this browser", "error");
-        } else {
-            orb.addEventListener("click", handleOrbClick);
-        }
-
-        async function handleOrbClick() {
-            if (isTranscribing) return;
-            hideError();
-            if (!isRecording) await startRecording();
-            else stopRecording();
-        }
-
         async function startRecording() {
-            const mimeType = pickMimeType();
             try {
                 activeStream = await navigator.mediaDevices.getUserMedia({
                     audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 }
                 });
-
                 recordedChunks = [];
-                recorderSession++;
-                const mySession = recorderSession;
-
-                mediaRecorder = mimeType
-                    ? new MediaRecorder(activeStream, { mimeType })
-                    : new MediaRecorder(activeStream);
-
+                mediaRecorder = new MediaRecorder(activeStream);
                 mediaRecorder.ondataavailable = (e) => {
                     if (e.data && e.data.size > 0) recordedChunks.push(e.data);
                 };
-                mediaRecorder.onerror = (e) => {
-                    showError("Recorder error: " + (e.error ? e.error.name : "unknown"));
-                    cleanupRecording();
-                };
-                mediaRecorder.onstop = () => {
-                    if (mySession !== recorderSession) return; /* stale */
-                    handleRecordingStop();
-                };
-
-                mediaRecorder.start(1000); /* collect a chunk every 1s */
+                mediaRecorder.onstop = handleRecordingStop;
+                mediaRecorder.start(1000);
                 recordStartTime = Date.now();
                 isRecording = true;
                 orb.classList.add("recording");
                 waveform.classList.add("active");
-                setStatus("Listening… speak now (unlimited)", "recording");
-
-                stopTimer();
-                timerEl.textContent = "0:00";
+                setStatus("Listening... speak now", "recording");
                 timerInterval = setInterval(() => {
-                    const elapsed = (Date.now() - recordStartTime) / 1000;
-                    timerEl.textContent = fmtTime(elapsed);
-                }, 200);
-
-                /* Rotate recorder every 30s so memory stays bounded → unlimited duration */
-                rotateInterval = setInterval(() => {
-                    if (!isRecording || !mediaRecorder) return;
-                    try {
-                        mediaRecorder.stop();
-                        mediaRecorder = mimeType
-                            ? new MediaRecorder(activeStream, { mimeType })
-                            : new MediaRecorder(activeStream);
-                        const nextSession = ++recorderSession;
-                        mediaRecorder.ondataavailable = (e) => {
-                            if (e.data && e.data.size > 0) recordedChunks.push(e.data);
-                        };
-                        mediaRecorder.onerror = (e) => {
-                            showError("Recorder error: " + (e.error ? e.error.name : "unknown"));
-                            cleanupRecording();
-                        };
-                        mediaRecorder.onstop = () => {
-                            if (nextSession === recorderSession) handleRecordingStop();
-                        };
-                        mediaRecorder.start(1000);
-                    } catch (_) { /* keep existing recorder */ }
-                }, CHUNK_ROTATE_MS);
-
+                    const elapsed = Math.floor((Date.now() - recordStartTime) / 1000);
+                    timerEl.textContent = elapsed + "s";
+                }, 250);
             } catch (err) {
-                stopStreamTracks();
-                let msg = "Microphone access failed.";
-                if (err && err.name === "NotAllowedError") msg = "Microphone permission denied. Please allow access and try again.";
-                else if (err && err.name === "NotFoundError") msg = "No microphone found on this device.";
-                showError(msg);
-                setStatus("Mic blocked or unavailable", "error");
+                showError("Microphone access failed: " + (err.message || err.name));
+                setStatus("Mic blocked", "error");
             }
         }
 
         function stopRecording() {
-            if (mediaRecorder && isRecording) {
-                try { mediaRecorder.stop(); } catch (_) {}
-            }
+            if (mediaRecorder && isRecording) mediaRecorder.stop();
         }
 
         function cleanupRecording() {
             isRecording = false;
             orb.classList.remove("recording");
             waveform.classList.remove("active");
-            stopTimer();
+            if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
             timerEl.textContent = "";
-            stopStreamTracks();
-            mediaRecorder = null;
+            if (activeStream) {
+                activeStream.getTracks().forEach(t => { try { t.stop(); } catch (_) {} });
+                activeStream = null;
+            }
         }
 
         function handleRecordingStop() {
             const duration = (Date.now() - recordStartTime) / 1000;
             const chunks = recordedChunks.slice();
-            const type = (mediaRecorder && mediaRecorder.mimeType) || "audio/webm";
             cleanupRecording();
-
-            if (duration < MIN_RECORD_SECONDS) {
+            if (duration < 1) {
+                showError("Recording was too short. Speak at least 1 second.");
                 setStatus("Recording too short", "error");
-                showError("Recording was too short. Speak for at least 1 second.");
                 return;
             }
-            if (!chunks.length) {
-                setStatus("No audio captured", "error");
-                showError("No audio data was captured. Please try again.");
-                return;
-            }
-
-            const blob = new Blob(chunks, { type });
-            const ext = extFromMime(type);
-            const file = new File([blob], "voice." + ext, { type });
-
-            setAudioFile(file);
-            uploadHint.textContent = "Recorded: " + fmtTime(duration) + " (" + file.name + ")";
-
-            /* Auto-save the recording to the dashboard */
-            saveRecordingToDashboard(file, duration);
-
-            setStatus("Transcribing…");
+            const blob = new Blob(chunks, { type: "audio/webm" });
+            const file = new File([blob], "voice.webm", { type: "audio/webm" });
+            const dt = new DataTransfer();
+            dt.items.add(file);
+            audioFileInput.files = dt.files;
+            uploadHint.textContent = "Recorded: " + Math.round(duration) + "s (" + file.name + ")";
+            setStatus("Transcribing...");
             transcribeNow();
         }
 
-        /* ---------- Auto-save recording to Dashboard ---------- */
-        async function saveRecordingToDashboard(file, durationSec) {
-            try {
-                const fd = new FormData();
-                fd.append("audio", file, file.name);
-                fd.append("duration", String(Math.round(durationSec)));
-                const res = await fetch("/upload-recording", {
-                    method: "POST", body: fd, credentials: "same-origin",
-                    headers: { "Accept": "application/json" }
-                });
-                if (res.ok) {
-                    const data = await res.json().catch(() => ({}));
-                    if (data && data.recording_id) {
-                        uploadHint.textContent = "Recorded: " + fmtTime(durationSec) +
-                            " — saved to dashboard (#" + data.recording_id + ")";
-                    }
-                }
-            } catch (_) { /* non-fatal */ }
-        }
-
-        /* ---------- Upload ---------- */
-        uploadInput.addEventListener("change", () => {
-            if (!uploadInput.files || !uploadInput.files.length) {
-                uploadHint.textContent = "Supported: MP3, WAV, WEBM, M4A · max 50 MB";
-                return;
-            }
-            const f = uploadInput.files[0];
-            if (f.size === 0) { showError("Selected file is empty."); return; }
-            if (f.size > MAX_UPLOAD_BYTES) { showError("File is too large (max 50 MB)."); return; }
+        orb.addEventListener("click", () => {
             hideError();
-            setAudioFile(f);
+            if (!isRecording) startRecording();
+            else stopRecording();
+        });
+
+        uploadInput.addEventListener("change", () => {
+            if (!uploadInput.files || !uploadInput.files.length) return;
+            const f = uploadInput.files[0];
+            const dt = new DataTransfer();
+            dt.items.add(f);
+            audioFileInput.files = dt.files;
             uploadHint.textContent = "Selected: " + f.name;
-            setStatus("Transcribing uploaded file…");
+            setStatus("Transcribing uploaded file...");
             transcribeNow();
         });
 
-        /* ---------- Transcription ---------- */
         async function transcribeNow() {
-            if (isTranscribing) return;
             if (!audioFileInput.files || !audioFileInput.files.length) {
-                showError("No audio to transcribe. Record or upload a file.");
-                setStatus("No audio to transcribe", "error");
+                showError("No audio to transcribe.");
                 return;
             }
-            if (!navigator.onLine) {
-                showError("You are offline. Reconnect and try again.");
-                setStatus("Offline", "error");
-                return;
-            }
-            isTranscribing = true;
-            transcribeAbort = new AbortController();
-            setContinueBusy(true, "Transcribing…");
-            hideError();
-            setStatus("Transcribing…");
-
+            continueBtn.disabled = true;
             const fd = new FormData();
             fd.append("audio", audioFileInput.files[0], "recording.webm");
-
             let res, raw;
             try {
                 res = await fetch("/transcribe", {
                     method: "POST", body: fd, credentials: "same-origin",
-                    headers: { "Accept": "application/json" },
-                    signal: transcribeAbort.signal
+                    headers: { "Accept": "application/json" }
                 });
                 raw = await res.text();
             } catch (err) {
-                if (err && err.name === "AbortError") setStatus("Transcription cancelled");
-                else { showError("Network error: " + (err.message || "unknown")); setStatus("Transcription failed", "error"); }
-                finishTranscribing();
+                showError("Network error: " + err.message);
+                setStatus("Transcription failed", "error");
+                continueBtn.disabled = false;
                 return;
             }
-
-            let data = null;
+            let data;
             try { data = JSON.parse(raw); }
-            catch (_) {
-                showError("Server returned HTML (HTTP " + res.status + "). Likely a timeout or login redirect.");
+            catch {
+                showError("Server returned HTML (HTTP " + res.status + "). Likely timeout or login redirect.");
                 setStatus("Transcription failed", "error");
-                finishTranscribing();
+                continueBtn.disabled = false;
                 return;
             }
-
-            if (res.status === 401) {
-                showError("Session expired. Please log in again.");
-                setStatus("Not logged in", "error");
-                finishTranscribing();
-                return;
-            }
-            if (res.status === 413) {
-                showError("Audio file is too large for the server.");
-                setStatus("File too large", "error");
-                finishTranscribing();
-                return;
-            }
-            if (res.status === 429) {
-                showError("Too many requests. Please wait a moment.");
-                setStatus("Rate limited", "error");
-                finishTranscribing();
-                return;
-            }
-            if (!res.ok || !data || data.error) {
-                showError("Transcription failed: " + ((data && data.error) || ("HTTP " + res.status)));
+            if (!res.ok || data.error) {
+                showError("Transcription failed: " + (data.error || ("HTTP " + res.status)));
                 setStatus("Transcription failed", "error");
-                finishTranscribing();
+                continueBtn.disabled = false;
                 return;
             }
-
-            const text = typeof data.transcript === "string"
-                ? data.transcript.slice(0, MAX_TRANSCRIPT_CHARS) : "";
-
-            if (!text.trim()) {
-                showError("No speech detected. Try again or type manually.");
-                setStatus("No speech detected", "error");
-                finishTranscribing();
-                return;
-            }
-            transcript.value = text;
-            updateCharCount();
-            autoGrowTranscript();
-            setStatus("✅ Transcription complete — press Continue", "ok");
+            transcript.value = data.transcript || "";
+            charCount.textContent = transcript.value.length + " / 5000";
+            setStatus("Transcription complete - press Continue", "ok");
             hideError();
-            finishTranscribing();
+            continueBtn.disabled = false;
         }
 
-        function finishTranscribing() {
-            isTranscribing = false;
-            transcribeAbort = null;
-            setContinueBusy(false);
-        }
+        transcript.addEventListener("input", () => {
+            charCount.textContent = transcript.value.length + " / 5000";
+        });
 
-        /* ---------- Form submit ---------- */
         form.addEventListener("submit", (e) => {
-            if (isTranscribing) {
-                e.preventDefault();
-                showError("Please wait for transcription to finish.");
-                return;
-            }
             if (!transcript.value.trim()) {
                 e.preventDefault();
                 showError("Transcript is empty. Record, upload, or type manually.");
                 transcript.focus();
-                return;
+            } else {
+                hideError();
             }
-            hideError();
-            setContinueBusy(true, "Saving…");
         });
-
-        /* ---------- Transcript UX ---------- */
-        transcript.addEventListener("input", () => { updateCharCount(); autoGrowTranscript(); });
-        updateCharCount();
-        autoGrowTranscript();
-
-        window.addEventListener("offline", () => showError("You are offline. Transcription requires a connection."));
-        window.addEventListener("online", hideError);
-        window.addEventListener("beforeunload", () => {
-            stopTimer(); stopStreamTracks();
-            if (transcribeAbort) { try { transcribeAbort.abort(); } catch (_) {} }
-        });
-    })();
     </script>
+    <script src="{{ url_for('static', filename='nav.js') }}"></script>
 </body>
 </html>

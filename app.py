@@ -376,7 +376,7 @@ def inject_t():
 
 
 # ------------------------------------------------------------------
-# V2P NLP ENGINE v2 (ACCURATE + STRUCTURED)
+# V2P NLP ENGINE v2
 # ------------------------------------------------------------------
 WARNING_KEYWORDS = [
     "warning", "caution", "careful", "danger", "risk", "avoid",
@@ -589,7 +589,7 @@ def generate_procedure(original_text):
     lines = []
     for s in steps:
         if s["step_type"] == "warning":
-            lines.append(f"⚠️ WARNING: {s['description']}")
+            lines.append(f"WARNING: {s['description']}")
         elif s["step_type"] == "check":
             lines.append(f"{s['step_number']}. [CHECK] {s['description']}")
         elif s["step_type"] == "action":
@@ -608,7 +608,7 @@ def generate_procedure(original_text):
 
 
 # ------------------------------------------------------------------
-# AUTH HELPERS
+# AUTH HELPERS (no re-auth prompt when going back to dashboard)
 # ------------------------------------------------------------------
 def login_required(fn):
     @wraps(fn)
@@ -623,26 +623,6 @@ def login_required(fn):
     return wrapper
 
 
-SENSITIVE_PREFIXES = ("/dashboard", "/admin")
-
-
-def _needs_reauth():
-    return not session.get("sensitive_ok")
-
-
-def sensitive_login_required(fn):
-    @wraps(fn)
-    def wrapper(*args, **kwargs):
-        if "user_id" not in session:
-            flash(t("please_login"), "error")
-            return redirect(url_for("login", next=request.path))
-        if _needs_reauth():
-            return redirect(url_for("login", next=request.path))
-        session["sensitive_ok"] = False
-        return fn(*args, **kwargs)
-    return wrapper
-
-
 def admin_required(fn):
     @wraps(fn)
     def wrapper(*args, **kwargs):
@@ -652,15 +632,12 @@ def admin_required(fn):
         if session.get("user_role") != "admin":
             flash(t("access_denied"), "error")
             return redirect(url_for("dashboard"))
-        if _needs_reauth():
-            return redirect(url_for("login", next=request.path))
-        session["sensitive_ok"] = False
         return fn(*args, **kwargs)
     return wrapper
 
 
 # ------------------------------------------------------------------
-# AUDIO TRANSCRIPTION (CHUNKED)
+# AUDIO TRANSCRIPTION
 # ------------------------------------------------------------------
 def _safe_remove(path):
     try:
@@ -773,7 +750,7 @@ def transcribe_audio_file(path, lang="en"):
 
 
 # ------------------------------------------------------------------
-# TRANSLATE HELPER (CHUNKED)
+# TRANSLATE HELPER
 # ------------------------------------------------------------------
 def translate_text(text, target_lang="en", source_lang="auto"):
     if not text:
@@ -839,7 +816,7 @@ def handle_generic_exception(e):
 
 
 # ------------------------------------------------------------------
-# AJAX TRANSCRIBE ROUTE
+# AJAX TRANSCRIBE
 # ------------------------------------------------------------------
 @app.route("/transcribe", methods=["POST"])
 @login_required
@@ -896,7 +873,7 @@ def transcribe_route():
 
 
 # ------------------------------------------------------------------
-# AJAX TRANSLATE ROUTE
+# AJAX TRANSLATE
 # ------------------------------------------------------------------
 @app.route("/translate-ajax", methods=["POST"])
 @login_required
@@ -917,7 +894,7 @@ def translate_ajax():
 
 
 # ------------------------------------------------------------------
-# SAVE / DELETE TRANSLATION
+# TRANSLATOR SAVE / DELETE
 # ------------------------------------------------------------------
 @app.route("/translator/save", methods=["POST"])
 @login_required
@@ -1053,7 +1030,7 @@ def recording_file(recording_id):
 
 
 # ------------------------------------------------------------------
-# ROUTES
+# CORE ROUTES
 # ------------------------------------------------------------------
 @app.route("/")
 def index():
@@ -1127,7 +1104,6 @@ def register():
             session["user_id"] = new_user_id
             session["user_name"] = name
             session["user_role"] = "user"
-            session["sensitive_ok"] = False
 
             flash(t("registered"), "success")
             return redirect(url_for("voice_to_procedure"))
@@ -1158,7 +1134,6 @@ def login():
             session["user_id"] = 0
             session["user_name"] = "Administrator"
             session["user_role"] = "admin"
-            session["sensitive_ok"] = True
             flash(t("login_success"), "success")
             return redirect(next_url if next_url.startswith("/") else url_for("admin_dashboard"))
 
@@ -1188,12 +1163,10 @@ def login():
                 session["language"] = user["language"]
 
             if next_url.startswith("/"):
-                session["sensitive_ok"] = True
                 flash(t("login_success"), "success")
                 return redirect(next_url)
 
             if session["user_role"] == "admin":
-                session["sensitive_ok"] = True
                 return redirect(url_for("admin_dashboard"))
             flash(t("login_success"), "success")
             return redirect(url_for("voice_to_procedure"))
@@ -1211,10 +1184,10 @@ def logout():
 
 
 # ------------------------------------------------------------------
-# DASHBOARD
+# DASHBOARD — simple login_required, never asks password again
 # ------------------------------------------------------------------
 @app.route("/dashboard")
-@sensitive_login_required
+@login_required
 def dashboard():
     conn = None
     cursor = None
@@ -1478,7 +1451,7 @@ def procedure_details():
             conn.commit()
             session.pop("pending_transcript", None)
             flash(t("voice_success"), "success")
-            return redirect(url_for("procedure_result", procedure_id=procedure_id))
+            return redirect(url_for("view_procedure", procedure_id=procedure_id))
         except Exception as e:
             log.exception("Procedure save error")
             if conn:
@@ -1506,56 +1479,7 @@ def create_alias():
 @app.route("/procedure/<int:procedure_id>/result")
 @login_required
 def procedure_result(procedure_id):
-    conn = None
-    cursor = None
-    try:
-        conn = get_db_connection()
-        cursor = conn.cursor(dictionary=True)
-
-        cursor.execute(
-            "SELECT * FROM procedures WHERE procedure_id = %s AND user_id = %s",
-            (procedure_id, session["user_id"])
-        )
-        procedure = cursor.fetchone()
-
-        if not procedure:
-            flash(t("not_found"), "error")
-            return redirect(url_for("dashboard"))
-
-        cursor.execute(
-            "SELECT * FROM procedure_steps WHERE procedure_id = %s ORDER BY step_number",
-            (procedure_id,)
-        )
-        steps = cursor.fetchall()
-
-        cursor.execute(
-            "SELECT * FROM procedure_warnings WHERE procedure_id = %s",
-            (procedure_id,)
-        )
-        warnings = cursor.fetchall()
-
-        cursor.execute(
-            "SELECT recording_id, filename, duration_sec, created_at FROM recordings "
-            "WHERE user_id=%s ORDER BY created_at DESC LIMIT 50",
-            (session["user_id"],)
-        )
-        recordings = cursor.fetchall()
-
-        keywords = nlp_extract_keywords(procedure["original_text"] or "")
-
-        return render_template(
-            "procedure_result.html",
-            procedure=procedure,
-            steps=steps,
-            warnings=warnings,
-            keywords=keywords,
-            recordings=recordings
-        )
-    finally:
-        if cursor:
-            cursor.close()
-        if conn:
-            conn.close()
+    return view_procedure(procedure_id)
 
 
 @app.route("/procedure/<int:procedure_id>")
@@ -1719,9 +1643,6 @@ def service_worker():
     return app.send_static_file("sw.js")
 
 
-# ------------------------------------------------------------------
-# MAIN
-# ------------------------------------------------------------------
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
     app.run(debug=False, host="0.0.0.0", port=port)

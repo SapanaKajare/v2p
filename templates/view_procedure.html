@@ -60,7 +60,7 @@
             border-bottom: 1px solid var(--border-subtle);
         }
         .card h2 { font-size: 22px; color: #fff; }
-        .card h3 { color: #fff; margin: 22px 0 10px; font-size: 15.5px; display: flex; align-items: center; gap: 8px; }
+        .card h3 { color: #fff; margin: 22px 0 10px; font-size: 15.5px; }
         .meta { font-size: 13px; color: var(--text-secondary); margin-bottom: 16px; display: flex; flex-wrap: wrap; gap: 16px; }
         .meta strong { color: var(--text-primary); }
 
@@ -183,11 +183,11 @@
     <header class="navbar">
         <div class="brand"><a href="/">V2P</a></div>
         <nav>
-            <a href="/voice-to-procedure">🎙️ {{ t('speak') }}</a>
-            <a href="/translator">🌐 {{ t('friend_translator') }}</a>
-            <a href="/dashboard">📊 {{ t('dashboard') }}</a>
-            <a href="/profile">👤 {{ t('profile') }}</a>
-            <a href="/logout">🚪 {{ t('logout') }}</a>
+            <a href="/voice-to-procedure">{{ t('speak') }}</a>
+            <a href="/translator">{{ t('friend_translator') }}</a>
+            <a href="/dashboard">{{ t('dashboard') }}</a>
+            <a href="/profile">{{ t('profile') }}</a>
+            <a href="/logout">{{ t('logout') }}</a>
         </nav>
     </header>
 
@@ -195,7 +195,7 @@
         <section class="card">
             <div class="card-header">
                 <h2>{{ procedure.title }}</h2>
-                <a class="btn secondary" href="/dashboard">← {{ t('back_dashboard') }}</a>
+                <a class="btn secondary" href="/dashboard">{{ t('back_dashboard') }}</a>
             </div>
 
             <div class="meta">
@@ -203,18 +203,18 @@
                 <span><strong>{{ t('created') }}:</strong> {{ procedure.created_at }}</span>
             </div>
 
-            <h3>📝 {{ t('voice_transcript') }}</h3>
+            <h3>{{ t('voice_transcript') }}</h3>
             <pre class="pre" id="transcriptText">{{ procedure.original_text }}</pre>
 
-            <h3>⚙️ {{ t('generated_procedure') }}</h3>
+            <h3>{{ t('generated_procedure') }}</h3>
             <pre class="pre" id="procedureText">{{ procedure.generated_text }}</pre>
 
             <div class="actions">
-                <button class="btn green" type="button" onclick="speakProcedure()">🔊 {{ t('read_aloud') }}</button>
-                <button class="btn secondary" type="button" onclick="stopSpeaking()">⏹ {{ t('stop_reading') }}</button>
-                <button class="btn secondary" type="button" onclick="copyProcedure()">📋 {{ t('copy') }}</button>
-                <button class="btn secondary" type="button" onclick="downloadProcedure()">⬇️ {{ t('download_txt') }}</button>
-                <a class="btn" href="/voice-to-procedure">🎙️ {{ t('speak_again') }}</a>
+                <button class="btn green" type="button" onclick="speakProcedure()">{{ t('read_aloud') }}</button>
+                <button class="btn secondary" type="button" onclick="stopSpeaking()">{{ t('stop_reading') }}</button>
+                <button class="btn secondary" type="button" onclick="copyProcedure()">{{ t('copy') }}</button>
+                <button class="btn secondary" type="button" onclick="downloadProcedure()">{{ t('download_txt') }}</button>
+                <a class="btn" href="/voice-to-procedure">{{ t('speak_again') }}</a>
             </div>
 
             <div class="translate-bar">
@@ -226,17 +226,17 @@
                     <option value="es">Español</option>
                     <option value="fr">Français</option>
                 </select>
-                <button class="btn" type="button" onclick="translateProcedure()">🌐 {{ t('translate') }}</button>
-                <button class="btn gray" type="button" onclick="clearTranslation()">✖</button>
+                <button class="btn" type="button" onclick="translateProcedure()">{{ t('translate') }}</button>
+                <button class="btn gray" type="button" onclick="clearTranslation()">Clear</button>
             </div>
             <div class="translated-box" id="translatedBox"></div>
 
-            <h3>🔑 {{ t('keywords') }}</h3>
+            <h3>{{ t('keywords') }}</h3>
             <div class="keywords">
                 {% for k in keywords %}<span class="keyword">{{ k }}</span>{% endfor %}
             </div>
 
-            <h3>🪜 {{ t('steps') }}</h3>
+            <h3>{{ t('steps') }}</h3>
             <table class="table">
                 <thead>
                     <tr>
@@ -256,7 +256,7 @@
                 </tbody>
             </table>
 
-            <h3>⚠️ {{ t('warnings') }}</h3>
+            <h3>{{ t('warnings') }}</h3>
             {% if warnings %}
                 <ul class="warnings">
                     {% for w in warnings %}
@@ -270,13 +270,13 @@
 
         <section class="card">
             <div class="card-header">
-                <h2>🎧 {{ t('recordings') }}</h2>
+                <h2>{{ t('recordings') }}</h2>
             </div>
             {% if recordings %}
                 <div class="rec-grid">
                     {% for r in recordings %}
                     <div class="rec-card">
-                        <div class="rec-name">🎤 {{ r.filename or ('Recording #' ~ r.recording_id) }}</div>
+                        <div class="rec-name">{{ r.filename or ('Recording #' ~ r.recording_id) }}</div>
                         <div class="rec-meta">
                             {{ t('created') }}: {{ r.created_at }} &nbsp;|&nbsp;
                             {{ r.duration_sec or 0 }}s
@@ -284,7 +284,7 @@
                         <audio controls preload="none" src="{{ url_for('recording_file', recording_id=r.recording_id) }}"></audio>
                         <a class="btn sm secondary"
                            href="{{ url_for('recording_file', recording_id=r.recording_id, download=1) }}">
-                            ⬇️ Download Audio
+                            Download Audio
                         </a>
                     </div>
                     {% endfor %}

@@ -654,7 +654,7 @@ def admin_required(fn):
 
 
 # ------------------------------------------------------------------
-# AUDIO TRANSCRIPTION
+# AUDIO TRANSCRIPTION (CHUNKED FOR LONG RECORDINGS)
 # ------------------------------------------------------------------
 def _safe_remove(path):
     try:
@@ -665,10 +665,10 @@ def _safe_remove(path):
 
 
 def transcribe_audio_file(path, lang="en"):
-    """Convert audio file -> text using Google Speech Recognition."""
+    """Convert audio file -> text using Google Speech Recognition (25s chunks)."""
     import speech_recognition as sr
 
-    wav_for_speech = path
+    sound = None
     cleaned_path = None
 
     try:
@@ -676,30 +676,35 @@ def transcribe_audio_file(path, lang="en"):
         from pydub.silence import detect_leading_silence
 
         sound = AudioSegment.from_file(path)
-        if len(sound) < 800:
+        duration_ms = len(sound)
+        if duration_ms < 500:
             raise Exception("Audio clip is too short. Speak at least 1 second.")
 
         start_trim = detect_leading_silence(sound, silence_threshold=-45.0, chunk_size=25)
-        duration = len(sound)
-        trimmed = sound[start_trim:] if duration - start_trim > 1000 else sound
+        if start_trim >= duration_ms - 500:
+            start_trim = 0
 
+        trimmed = sound[start_trim:]
         filtered = trimmed.high_pass_filter(350).low_pass_filter(3000)
-        filtered = filtered.apply_gain(+8)
+        filtered = filtered.apply_gain(+6)
 
-        cleaned_path = path + "_clean.wav"
+        base, _ = os.path.splitext(path)
+        cleaned_path = base + "_clean.wav"
         filtered.export(cleaned_path, format="wav")
-        wav_for_speech = cleaned_path
-
+        path = cleaned_path
+        sound = filtered
     except Exception as e:
         log.warning("Audio pre-processing failed (using raw file): %s", e)
+        try:
+            from pydub import AudioSegment
+            sound = AudioSegment.from_file(path)
+        except Exception as e2:
+            raise Exception(f"Could not read audio file: {e2}")
 
     recognizer = sr.Recognizer()
     recognizer.energy_threshold = 300
     recognizer.dynamic_energy_threshold = True
     recognizer.pause_threshold = 0.8
-
-    with sr.AudioFile(wav_for_speech) as source:
-        audio = recognizer.record(source)
 
     selected_map = {
         "en": "en-US", "hi": "hi-IN", "mr": "mr-IN",
@@ -708,37 +713,59 @@ def transcribe_audio_file(path, lang="en"):
     selected = selected_map.get(lang, "en-US")
 
     langs_to_try = [selected, "en-US", "hi-IN", "mr-IN", "es-ES", "fr-FR"]
-    seen = set()
-    ordered = []
-    for l in langs_to_try:
-        if l not in seen:
-            seen.add(l)
-            ordered.append(l)
+    ordered = list(dict.fromkeys(langs_to_try))
 
-    best_text = ""
-    last_error = None
+    # 25-second chunks keep every Google Speech request fast
+    CHUNK_MS = 25000
+    total_ms = len(sound)
+    all_text = []
+    first_error = None
 
-    for language in ordered:
-        try:
-            text = recognizer.recognize_google(audio, language=language)
-            if text and len(text.strip()) > len(best_text.strip()):
-                best_text = text
-            if best_text and len(best_text.strip()) >= 4:
-                break
-        except sr.UnknownValueError:
-            last_error = "Audio was unclear or silent."
-            continue
-        except sr.RequestError as e:
-            last_error = f"Speech API unreachable: {e}"
-            continue
+    base, _ = os.path.splitext(path)
+    chunk_paths = []
 
-    _safe_remove(cleaned_path)
+    try:
+        for start in range(0, total_ms, CHUNK_MS):
+            chunk = sound[start:start + CHUNK_MS]
+            if len(chunk) < 500:
+                continue
 
-    if best_text:
-        return best_text
+            chunk_path = f"{base}_chunk_{start}.wav"
+            chunk_paths.append(chunk_path)
+            chunk.export(chunk_path, format="wav")
+
+            best_text = ""
+            for language in ordered:
+                try:
+                    with sr.AudioFile(chunk_path) as source:
+                        audio = recognizer.record(source)
+                    text = recognizer.recognize_google(audio, language=language)
+                    if text and len(text.strip()) > len(best_text.strip()):
+                        best_text = text.strip()
+                    if best_text and len(best_text) >= 4:
+                        break
+                except sr.UnknownValueError:
+                    if first_error is None:
+                        first_error = "Audio was unclear or silent."
+                    continue
+                except sr.RequestError as e:
+                    if first_error is None:
+                        first_error = f"Speech API unreachable: {e}"
+                    continue
+
+            if best_text:
+                all_text.append(best_text)
+    finally:
+        for cp in chunk_paths:
+            _safe_remove(cp)
+        _safe_remove(cleaned_path)
+
+    final = " ".join(all_text).strip()
+    if final:
+        return final
 
     raise Exception(
-        last_error or "Speech unclear. Move closer to the mic and speak clearly."
+        first_error or "Speech unclear. Move closer to the mic and speak clearly."
     )
 
 
@@ -784,6 +811,30 @@ def translate_text(text, target_lang="en", source_lang="auto"):
     except Exception as e:
         log.warning("Translate failed: %s", e)
         return text
+
+
+# ------------------------------------------------------------------
+# JSON ERROR HANDLERS (never return HTML on API errors)
+# ------------------------------------------------------------------
+from werkzeug.exceptions import HTTPException
+import json
+
+@app.errorhandler(HTTPException)
+def handle_http_exception(e):
+    if request.path.startswith("/transcribe") or request.path.startswith("/translate-ajax") \
+            or request.path.startswith("/translator") or request.path.startswith("/upload-recording") \
+            or request.path.startswith("/recording") or request.is_json:
+        return jsonify({"error": e.description}), e.code
+    return e
+
+@app.errorhandler(Exception)
+def handle_generic_exception(e):
+    log.exception("Unhandled exception")
+    if request.path.startswith("/transcribe") or request.path.startswith("/translate-ajax") \
+            or request.path.startswith("/translator") or request.path.startswith("/upload-recording") \
+            or request.path.startswith("/recording") or request.is_json:
+        return jsonify({"error": str(e)}), 500
+    return "Internal Server Error", 500
 
 
 # ------------------------------------------------------------------
@@ -1076,7 +1127,7 @@ def register():
             session["user_id"] = new_user_id
             session["user_name"] = name
             session["user_role"] = "user"
-            session["sensitive_ok"] = False  # Dashboard/Admin still need re-auth
+            session["sensitive_ok"] = False
 
             flash(t("registered"), "success")
             return redirect(url_for("voice_to_procedure"))

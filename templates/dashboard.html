@@ -1,252 +1,375 @@
-{# ============================================================
-   templates/dashboard.html  — sensitive: requires fresh login
-   ============================================================ #}
 <!DOCTYPE html>
 <html lang="{{ current_lang }}">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>{{ t('dashboard') }} – {{ t('app_name') }}</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ t('dashboard') }} - {{ t('app_name') }}</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
-        :root {
-            --bg-card: #16264e; --bg-card-2: #122046;
-            --line: rgba(255,255,255,0.09); --text: #eef3ff; --text-dim: #9fb2d6;
-            --accent: #4f7cff; --accent-2: #3760e0; --accent-soft: #8fa8ff;
-        }
-        html, body { height: 100%; }
         body {
-            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-            background: radial-gradient(1100px 650px at 50% 5%, #1d3a85 0%, #102454 38%, #0a1838 68%, #060f24 100%);
-            color: var(--text); min-height: 100vh; display: flex; flex-direction: column; line-height: 1.5;
-            -webkit-font-smoothing: antialiased;
+            font-family: "Segoe UI", Arial, sans-serif;
+            background: #0b0f19;
+            color: #e5e7eb;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
         }
         .navbar {
-            display: flex; justify-content: space-between; align-items: center;
-            background: rgba(4,11,28,.78); backdrop-filter: blur(10px);
-            padding: .75rem 1.5rem; border-bottom: 1px solid var(--line); gap: .75rem; flex-wrap: wrap;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #05070d;
+            padding: 14px 28px;
+            border-bottom: 1px solid #1f2937;
+            flex-wrap: wrap;
+            gap: 10px;
         }
-        .brand { display: flex; align-items: center; gap: .55rem; color: #fff; font-size: 1.2rem; font-weight: 800; }
-        .brand-metal {
-            width: 30px; height: 30px; border-radius: 9px;
-            background: linear-gradient(145deg, #f8fafc 0%, #cbd5e1 30%, #94a3b8 55%, #cbd5e1 78%, #f1f5f9 100%);
-            border: 1px solid #64748b; display: flex; align-items: center; justify-content: center;
-            color: #0f172a; box-shadow: inset 0 1px 0 rgba(255,255,255,.9), inset 0 -1px 0 rgba(0,0,0,.25), 0 3px 8px rgba(0,0,0,.4);
+        .navbar .brand a {
+            color: #fff;
+            font-size: 22px;
+            font-weight: 800;
+            text-decoration: none;
+            letter-spacing: 1px;
         }
-        .brand-metal svg { width: 16px; height: 16px; }
-        .navbar nav { display: flex; align-items: center; gap: .95rem; flex-wrap: wrap; }
-        .navbar nav a { color: var(--text-dim); text-decoration: none; font-size: .86rem; font-weight: 500; display: inline-flex; align-items: center; gap: .35rem; }
-        .navbar nav a:hover { color: var(--accent-soft); }
-        .navbar nav a svg { width: 15px; height: 15px; }
-        .lang-select { background: rgba(255,255,255,.07); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: .35rem .6rem; font-size: .78rem; font-weight: 600; }
-        .container { flex: 1; width: 100%; max-width: 1000px; margin: 18px auto; padding: 0 12px; }
+        .navbar nav {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+        .navbar nav a {
+            color: #9ca3af;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 500;
+        }
+        .navbar nav a:hover, .navbar nav a.active { color: #60a5fa; }
+
+        .container {
+            flex: 1;
+            max-width: 1100px;
+            width: 100%;
+            margin: 24px auto;
+            padding: 0 16px;
+        }
+
         .banner {
-            display: flex; align-items: center; gap: .65rem;
-            background: rgba(30,58,138,.35); border: 1px solid rgba(79,124,255,.35);
-            border-radius: 12px; padding: .7rem .9rem; font-size: .84rem; color: #bfdbfe; margin-bottom: 12px;
+            background: #172554;
+            border: 1px solid #1d4ed8;
+            color: #bfdbfe;
+            padding: 12px 16px;
+            border-radius: 12px;
+            font-size: 13.5px;
+            margin-bottom: 18px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
         }
-        .banner svg { width: 18px; height: 18px; flex-shrink: 0; }
-        .welcome {
-            background: linear-gradient(180deg, var(--bg-card) 0%, var(--bg-card-2) 100%);
-            border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; margin-bottom: 14px;
-            box-shadow: 0 20px 50px -20px rgba(0,0,0,.75), inset 0 1px 0 rgba(255,255,255,.06);
+
+        .hero {
+            background: linear-gradient(135deg, #111827 0%, #1e293b 100%);
+            border: 1px solid #1f2937;
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 14px;
         }
-        .welcome h1 { font-size: 1.35rem; color: #f8fafc; margin-bottom: .25rem; display: flex; align-items: center; gap: .5rem; }
-        .welcome p { color: var(--text-dim); font-size: .88rem; }
-        .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
-        .stat {
-            background: linear-gradient(180deg, var(--bg-card) 0%, var(--bg-card-2) 100%);
-            border: 1px solid var(--line); border-radius: 14px; padding: 14px 14px;
-            box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
+        .hero h1 {
+            font-size: 24px;
+            color: #f9fafb;
+            margin-bottom: 4px;
         }
-        .stat .label { color: var(--text-dim); font-size: .68rem; text-transform: uppercase; letter-spacing: .08em; font-weight: 600; display: flex; align-items: center; gap: .4rem; }
-        .stat .label svg { width: 14px; height: 14px; }
-        .stat .value { font-size: 1.75rem; font-weight: 800; color: #f8fafc; margin-top: .25rem; }
-        .card {
-            background: linear-gradient(180deg, var(--bg-card) 0%, var(--bg-card-2) 100%);
-            padding: 18px; border-radius: 16px; border: 1px solid var(--line); margin-bottom: 14px;
-            box-shadow: 0 20px 50px -20px rgba(0,0,0,.75), inset 0 1px 0 rgba(255,255,255,.06);
+        .hero p {
+            color: #9ca3af;
+            font-size: 14px;
         }
-        .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 10px; }
-        .card h2 { color: #f8fafc; font-size: 1.05rem; font-weight: 700; display: flex; align-items: center; gap: .5rem; }
-        .card h2 svg { width: 17px; height: 17px; }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 14px;
+            margin-bottom: 22px;
+        }
+        .stat-card {
+            background: #111827;
+            border: 1px solid #1f2937;
+            border-radius: 14px;
+            padding: 18px 20px;
+        }
+        .stat-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: #9ca3af;
+            margin-bottom: 8px;
+            font-weight: 700;
+        }
+        .stat-value {
+            font-size: 28px;
+            font-weight: 800;
+            color: #f9fafb;
+        }
+
+        .panel {
+            background: #111827;
+            border: 1px solid #1f2937;
+            border-radius: 16px;
+            padding: 22px;
+            margin-bottom: 24px;
+        }
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+        .panel-header h2 {
+            font-size: 18px;
+            color: #f9fafb;
+        }
+
+        .search-input {
+            width: 100%;
+            background: #0b0f19;
+            border: 1px solid #374151;
+            border-radius: 10px;
+            padding: 10px 14px;
+            color: #e5e7eb;
+            font-size: 13.5px;
+            margin-bottom: 14px;
+            outline: none;
+        }
+        .search-input:focus {
+            border-color: #3b82f6;
+        }
+
+        .proc-item {
+            background: #0b0f19;
+            border: 1px solid #1f2937;
+            border-radius: 12px;
+            padding: 14px 16px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            transition: border-color 0.2s;
+        }
+        .proc-item:hover {
+            border-color: #3b82f6;
+        }
+        .proc-title {
+            font-size: 15.5px;
+            font-weight: 700;
+            color: #f9fafb;
+            margin-bottom: 4px;
+        }
+        .proc-meta {
+            font-size: 12.5px;
+            color: #9ca3af;
+        }
+        .proc-actions {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
         .btn {
-            display: inline-flex; align-items: center; justify-content: center; gap: .45rem;
-            background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff;
-            padding: .65rem 1rem; border: none; border-radius: 10px; font-size: .85rem; font-weight: 700;
-            text-decoration: none; cursor: pointer; box-shadow: 0 5px 16px rgba(59,99,230,.4);
+            display: inline-block;
+            background: #2563eb;
+            color: #fff;
+            padding: 10px 16px;
+            border-radius: 10px;
+            border: none;
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 13px;
+            cursor: pointer;
         }
-        .btn svg { width: 15px; height: 15px; }
-        .btn-ghost { background: rgba(8,16,38,.55); border: 1px solid var(--line); box-shadow: none; }
-        .search-box {
-            width: 100%; padding: .65rem .8rem; border-radius: 10px;
-            border: 1.5px solid rgba(255,255,255,.11); background: rgba(7,14,34,.7);
-            color: var(--text); font-size: .88rem; margin-bottom: 12px; outline: none;
+        .btn:hover { background: #1d4ed8; }
+        .btn.secondary { background: #1f2937; color: #e5e7eb; }
+        .btn.secondary:hover { background: #374151; }
+        .btn.sm { padding: 7px 12px; font-size: 12.5px; }
+
+        .rec-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 12px;
         }
-        .search-box::placeholder { color: #6f84ad; }
-        .search-box:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(79,124,255,.18); }
-        .proc-list, .rec-list { display: flex; flex-direction: column; gap: 8px; }
-        .proc-item, .rec-item {
-            background: rgba(7,14,34,.7); border: 1px solid rgba(255,255,255,.09);
-            border-radius: 12px; padding: 12px 14px; display: flex;
-            justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+        .rec-card {
+            background: #0b0f19;
+            border: 1px solid #1f2937;
+            border-radius: 12px;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
         }
-        .proc-item .info, .rec-item .info { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
-        .proc-title, .rec-title { color: #f8fafc; font-weight: 700; font-size: .92rem; word-break: break-word; }
-        .proc-meta, .rec-meta { color: var(--text-dim); font-size: .78rem; }
-        .link { color: var(--accent-soft); text-decoration: none; font-weight: 600; font-size: .82rem; display: inline-flex; align-items: center; gap: .3rem; }
-        .link:hover { text-decoration: underline; }
-        .link svg { width: 14px; height: 14px; }
-        .rec-audio { width: 100%; margin-top: 8px; border-radius: 8px; }
-        .muted { color: var(--text-dim); font-size: .86rem; text-align: center; padding: 12px 0; }
+        .rec-name {
+            font-size: 13.5px;
+            font-weight: 700;
+            color: #f9fafb;
+            word-break: break-all;
+        }
+        .rec-meta {
+            font-size: 12px;
+            color: #9ca3af;
+        }
+        audio {
+            width: 100%;
+            height: 36px;
+        }
+        .rec-actions {
+            display: flex;
+            gap: 8px;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .empty {
+            color: #9ca3af;
+            font-size: 13.5px;
+            padding: 10px 0;
+        }
+
         @media (max-width: 600px) {
-            .stats { grid-template-columns: 1fr; }
-            .navbar { padding: .6rem .9rem; }
-            .brand { font-size: 1.05rem; }
-            .navbar nav { gap: .65rem; }
-            .navbar nav a { font-size: .78rem; }
-            .card { padding: 14px; }
+            .navbar { flex-direction: column; align-items: flex-start; padding: 12px 16px; }
+            .hero { padding: 18px; }
+            .hero h1 { font-size: 20px; }
+            .panel { padding: 16px; }
+            .proc-item { flex-direction: column; align-items: flex-start; }
+            .proc-actions { width: 100%; justify-content: flex-end; }
         }
     </style>
 </head>
 <body>
     <header class="navbar">
-        <div class="brand">
-            <span class="brand-metal" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v10"/><path d="M8 7a4 4 0 0 1 8 0v4a4 4 0 0 1-8 0z"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg>
-            </span>
-            V2P
-        </div>
+        <div class="brand"><a href="/">V2P</a></div>
         <nav>
-            <a href="/voice-to-procedure">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg>
-                {{ t('speak') }}
-            </a>
-            <a href="/translator">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h8M9 3v2M11 5c0 3-2 6-5 7"/><path d="M6 12c2 2 4 3 6 3"/><path d="M14 20l4-10 4 10"/><path d="M15.5 17h5"/></svg>
-                {{ t('friend_translator') }}
-            </a>
-            <a href="/dashboard">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
-                {{ t('dashboard') }}
-            </a>
-            <a href="/profile">{{ t('profile') }}</a>
-            {% if session.get('user_role') == 'admin' %}
-                <a href="/admin">{{ t('admin_dashboard') }}</a>
-            {% endif %}
-            <a href="/logout">{{ t('logout') }}</a>
-            <select class="lang-select" onchange="location.href='/set-language/' + this.value">
-                {% for l in available_langs %}
-                    <option value="{{ l }}" {% if l == current_lang %}selected{% endif %}>{{ l|upper }}</option>
-                {% endfor %}
-            </select>
+            <a href="/voice-to-procedure">🎙️ {{ t('speak') }}</a>
+            <a href="/translator">🌐 {{ t('friend_translator') }}</a>
+            <a href="/dashboard" class="active">📊 {{ t('dashboard') }}</a>
+            <a href="/profile">👤 {{ t('profile') }}</a>
+            <a href="/logout">🚪 {{ t('logout') }}</a>
         </nav>
     </header>
 
     <main class="container">
         <div class="banner">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.9l-7.6 13.4A2 2 0 0 0 4.4 20h15.2a2 2 0 0 0 1.7-2.7L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
-            Sensitive area — you were asked to confirm your password. This page stays protected.
+            🔒 {{ t('sensitive_area') }}
         </div>
 
-        <section class="welcome">
-            <h1>{{ t('welcome') }}, {{ session.get('user_name') }}</h1>
-            <p>{{ t('app_name') }} — {{ t('dashboard') }}</p>
+        <section class="hero">
+            <div>
+                <h1>{{ t('welcome') }}, {{ session.get('user_name', 'User') }}</h1>
+                <p>{{ t('app_name') }} — {{ t('dashboard') }}</p>
+            </div>
+            <a class="btn" href="/voice-to-procedure">+ {{ t('new_procedure') }}</a>
         </section>
 
-        <section class="stats">
-            <div class="stat">
-                <div class="label">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
-                    {{ t('procedures') }}
-                </div>
-                <div class="value">{{ total }}</div>
+        <!-- Stats Cards -->
+        <section class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">{{ t('procedures') }}</div>
+                <div class="stat-value">{{ total }}</div>
             </div>
-            <div class="stat">
-                <div class="label">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-                    {{ t('steps') }}
-                </div>
-                <div class="value">{{ total_steps }}</div>
+            <div class="stat-card">
+                <div class="stat-label">{{ t('steps') }}</div>
+                <div class="stat-value">{{ total_steps }}</div>
             </div>
-            <div class="stat">
-                <div class="label">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.9l-7.6 13.4A2 2 0 0 0 4.4 20h15.2a2 2 0 0 0 1.7-2.7L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
-                    {{ t('warnings') }}
-                </div>
-                <div class="value">{{ total_warnings }}</div>
+            <div class="stat-card">
+                <div class="stat-label">{{ t('warnings') }}</div>
+                <div class="stat-value">{{ total_warnings }}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">{{ t('recordings') }}</div>
+                <div class="stat-value">{{ recordings|length }}</div>
             </div>
         </section>
 
-        <section class="card">
-            <div class="card-header">
-                <h2>
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
-                    {{ t('procedures') }}
-                </h2>
-                <a class="btn" href="/voice-to-procedure">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
-                    {{ t('new_procedure') }}
-                </a>
+        <!-- Procedures List -->
+        <section class="panel">
+            <div class="panel-header">
+                <h2>📋 {{ t('procedures') }}</h2>
+                <a class="btn sm" href="/voice-to-procedure">+ {{ t('new_procedure') }}</a>
             </div>
 
-            <input class="search-box" id="searchProc" placeholder="{{ t('search') }} procedures…" oninput="filterProcedures(this.value)">
+            <input
+                type="text"
+                id="searchInput"
+                class="search-input"
+                placeholder="{{ t('search') }} {{ t('procedures')|lower }}..."
+                onkeyup="filterProcedures()"
+            >
 
             {% if procedures %}
-                <div class="proc-list" id="procList">
+                <div id="proceduresList">
                     {% for p in procedures %}
-                    <div class="proc-item" data-search="{{ (p.title ~ ' ' ~ (p.category or ''))|lower }}">
-                        <div class="info">
+                    <div class="proc-item" data-title="{{ p.title|lower }}">
+                        <div>
                             <div class="proc-title">{{ p.title }}</div>
-                            <div class="proc-meta">{{ t('category_col') }}: {{ p.category or "-" }} · {{ p.created_at }}</div>
+                            <div class="proc-meta">
+                                {{ t('category') }}: {{ p.category or '-' }} &nbsp;|&nbsp;
+                                {{ t('created') }}: {{ p.created_at }}
+                            </div>
                         </div>
-                        <a class="link" href="/procedure/{{ p.procedure_id }}">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>
-                            {{ t('view') }}
-                        </a>
+                        <div class="proc-actions">
+                            <a class="btn sm secondary" href="{{ url_for('procedure_result', procedure_id=p.procedure_id) }}">👁️ {{ t('view') }}</a>
+                            <a class="btn sm" href="{{ url_for('view_procedure', procedure_id=p.procedure_id) }}">🔗 Open</a>
+                        </div>
                     </div>
                     {% endfor %}
                 </div>
             {% else %}
-                <p class="muted">{{ t('no_procedures') }}</p>
+                <p class="empty">{{ t('no_procedures') }}</p>
             {% endif %}
         </section>
 
-        <section class="card">
-            <div class="card-header">
-                <h2>
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10a7 7 0 0 1-14 0"/><path d="M12 19v3"/></svg>
-                    Recordings
-                </h2>
+        <!-- Recordings Section -->
+        <section class="panel">
+            <div class="panel-header">
+                <h2>🎧 {{ t('recordings') }}</h2>
             </div>
 
             {% if recordings %}
-                <div class="rec-list" id="recList">
+                <div class="rec-grid">
                     {% for r in recordings %}
-                    <div class="rec-item" data-search="{{ (r.filename ~ ' ' ~ (r.created_at|string))|lower }}">
-                        <div class="info">
-                            <div class="rec-title">{{ r.filename }}</div>
-                            <div class="rec-meta">{{ r.duration_sec or 0 }}s · {{ r.created_at }}</div>
-                            <audio class="rec-audio" controls src="/recording/{{ r.recording_id }}"></audio>
+                    <div class="rec-card">
+                        <div class="rec-name">🎤 {{ r.filename or ('Recording #' ~ r.recording_id) }}</div>
+                        <div class="rec-meta">
+                            {{ t('created') }}: {{ r.created_at }} &nbsp;|&nbsp;
+                            {{ r.duration_sec or 0 }}s
                         </div>
-                        <a class="link" href="/recording/{{ r.recording_id }}?download=1">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12"/><path d="M6 14l6 6 6-6"/><path d="M4 20h16"/></svg>
-                            Download
-                        </a>
+                        <audio controls preload="none" src="{{ url_for('recording_file', recording_id=r.recording_id) }}"></audio>
+                        <div class="rec-actions">
+                            <a class="btn sm secondary"
+                               href="{{ url_for('recording_file', recording_id=r.recording_id, download=1) }}">
+                                ⬇️ {{ t('download_txt') }}
+                            </a>
+                        </div>
                     </div>
                     {% endfor %}
                 </div>
             {% else %}
-                <p class="muted">No recordings yet. Every recording you make on the voice page is saved here automatically.</p>
+                <p class="empty">No voice recordings saved yet.</p>
             {% endif %}
         </section>
     </main>
 
     <script>
-        function filterProcedures(q) {
-            q = (q || "").toLowerCase().trim();
-            document.querySelectorAll("#procList .proc-item").forEach(el => {
-                el.style.display = el.dataset.search.includes(q) ? "" : "none";
+        function filterProcedures() {
+            const q = document.getElementById("searchInput").value.toLowerCase().trim();
+            const items = document.querySelectorAll("#proceduresList .proc-item");
+            items.forEach(item => {
+                const title = item.getAttribute("data-title") || "";
+                item.style.display = title.includes(q) ? "flex" : "none";
             });
         }
     </script>

@@ -9,7 +9,7 @@ from functools import wraps
 import mysql.connector
 from flask import (
     Flask, render_template, request, redirect,
-    url_for, flash, session, jsonify
+    url_for, flash, session, jsonify, send_file
 )
 from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
@@ -36,13 +36,12 @@ app.config["SESSION_COOKIE_PERMANENT"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 
-# Auto-enable secure cookies when deployed behind HTTPS (Render / Railway)
 if os.environ.get("RENDER") or os.environ.get("FORCE_HTTPS") == "1":
     app.config["SESSION_COOKIE_SECURE"] = True
 else:
     app.config["SESSION_COOKIE_SECURE"] = False
 
-app.config["MAX_CONTENT_LENGTH"] = 50 * 1024 * 1024  # 50 MB upload cap
+app.config["MAX_CONTENT_LENGTH"] = 50 * 1024 * 1024  # 50 MB
 
 # ------------------------------------------------------------------
 # CONFIG SANITY CHECK
@@ -147,6 +146,10 @@ TRANSLATIONS = {
         "save": "Save", "saved": "Saved",
         "saved_translations": "Saved Translations",
         "delete": "Delete",
+        "confirm_password": "Confirm password",
+        "sensitive_area": "Sensitive area — please sign in again.",
+        "confirm_open": "Confirm & open",
+        "recordings": "Recordings",
     },
     "hi": {
         "app_name": "वॉइस टू प्रोसीजर", "login": "लॉगिन", "register": "रजिस्टर",
@@ -191,6 +194,10 @@ TRANSLATIONS = {
         "save": "सहेजें", "saved": "सहेजा गया",
         "saved_translations": "सहेजे गए अनुवाद",
         "delete": "हटाएं",
+        "confirm_password": "पासवर्ड की पुष्टि करें",
+        "sensitive_area": "संवेदनशील क्षेत्र — कृपया फिर से साइन इन करें।",
+        "confirm_open": "पुष्टि करें और खोलें",
+        "recordings": "रिकॉर्डिंग्स",
     },
     "mr": {
         "app_name": "व्हॉइस टू प्रोसिजर", "login": "लॉगिन", "register": "नोंदणी",
@@ -237,6 +244,10 @@ TRANSLATIONS = {
         "save": "जतन करा", "saved": "जतन केले",
         "saved_translations": "जतन केलेले भाषांतरे",
         "delete": "हटवा",
+        "confirm_password": "पासवर्डची पुष्टी करा",
+        "sensitive_area": "संवेदनशील क्षेत्र — कृपया पुन्हा साइन इन करा.",
+        "confirm_open": "पुष्टी करा आणि उघडा",
+        "recordings": "रेकॉर्डिंग्ज",
     },
     "es": {
         "app_name": "Voz a Procedimiento", "login": "Iniciar sesión",
@@ -286,6 +297,10 @@ TRANSLATIONS = {
         "save": "Guardar", "saved": "Guardado",
         "saved_translations": "Traducciones Guardadas",
         "delete": "Eliminar",
+        "confirm_password": "Confirmar contraseña",
+        "sensitive_area": "Área sensible — inicie sesión de nuevo.",
+        "confirm_open": "Confirmar y abrir",
+        "recordings": "Grabaciones",
     },
     "fr": {
         "app_name": "Voix en Procédure", "login": "Connexion", "register": "S'inscrire",
@@ -333,6 +348,10 @@ TRANSLATIONS = {
         "save": "Enregistrer", "saved": "Enregistré",
         "saved_translations": "Traductions Enregistrées",
         "delete": "Supprimer",
+        "confirm_password": "Confirmer le mot de passe",
+        "sensitive_area": "Zone sensible — veuillez vous reconnecter.",
+        "confirm_open": "Confirmer et ouvrir",
+        "recordings": "Enregistrements",
     },
 }
 
@@ -591,7 +610,29 @@ def login_required(fn):
                     or request.path.startswith("/translator/save") or request.is_json:
                 return jsonify({"error": "Session expired. Please login again."}), 401
             flash(t("please_login"), "error")
-            return redirect(url_for("login"))
+            return redirect(url_for("login", next=request.path))
+        return fn(*args, **kwargs)
+    return wrapper
+
+
+# Sensitive routes require fresh password confirmation on EVERY visit
+SENSITIVE_PREFIXES = ("/dashboard", "/admin")
+
+
+def _needs_reauth():
+    return not session.get("sensitive_ok")
+
+
+def sensitive_login_required(fn):
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
+        if "user_id" not in session:
+            flash(t("please_login"), "error")
+            return redirect(url_for("login", next=request.path))
+        if _needs_reauth():
+            return redirect(url_for("login", next=request.path))
+        # Consume the flag → must confirm again on next visit
+        session["sensitive_ok"] = False
         return fn(*args, **kwargs)
     return wrapper
 
@@ -601,10 +642,13 @@ def admin_required(fn):
     def wrapper(*args, **kwargs):
         if "user_id" not in session:
             flash(t("please_login"), "error")
-            return redirect(url_for("login"))
+            return redirect(url_for("login", next=request.path))
         if session.get("user_role") != "admin":
             flash(t("access_denied"), "error")
             return redirect(url_for("dashboard"))
+        if _needs_reauth():
+            return redirect(url_for("login", next=request.path))
+        session["sensitive_ok"] = False
         return fn(*args, **kwargs)
     return wrapper
 
@@ -699,7 +743,7 @@ def transcribe_audio_file(path, lang="en"):
 
 
 # ------------------------------------------------------------------
-# TRANSLATE HELPER (chunked for long text)
+# TRANSLATE HELPER (chunked)
 # ------------------------------------------------------------------
 def translate_text(text, target_lang="en", source_lang="auto"):
     if not text:
@@ -716,7 +760,6 @@ def translate_text(text, target_lang="en", source_lang="auto"):
             )
         }
 
-        # Google translate GET URL cap is ~5k chars; chunk to be safe
         chunks = []
         step = 4500
         for i in range(0, len(text), step):
@@ -759,7 +802,6 @@ def transcribe_route():
         if not audio_file or audio_file.filename == "":
             return jsonify({"error": "Empty audio file"}), 400
 
-        # Detect extension from filename / mime — supports webm, mp4, m4a, ogg, wav, mp3
         ext = os.path.splitext(secure_filename(audio_file.filename))[1].lower() or ".webm"
         if ext not in (".webm", ".mp4", ".m4a", ".ogg", ".wav", ".mp3"):
             ext = ".webm"
@@ -776,7 +818,6 @@ def transcribe_route():
         if size > 25 * 1024 * 1024:
             return jsonify({"error": "Audio file is too large (max 25 MB)."}), 413
 
-        # Convert to WAV unless already WAV
         if ext == ".wav":
             wav_path = raw_path
         else:
@@ -885,6 +926,81 @@ def translator_delete(translation_id):
 
 
 # ------------------------------------------------------------------
+# RECORDINGS (save + stream for dashboard)
+# ------------------------------------------------------------------
+@app.route("/upload-recording", methods=["POST"])
+@login_required
+def upload_recording():
+    audio = request.files.get("audio")
+    if not audio or audio.filename == "":
+        return jsonify({"error": "No audio file"}), 400
+
+    try:
+        duration = int(request.form.get("duration", 0) or 0)
+    except ValueError:
+        duration = 0
+
+    upload_dir = os.path.join(os.getcwd(), "static", "recordings")
+    os.makedirs(upload_dir, exist_ok=True)
+
+    ext = os.path.splitext(secure_filename(audio.filename))[1].lower() or ".webm"
+    fname = f"rec_{uuid.uuid4().hex}{ext}"
+    fpath = os.path.join(upload_dir, fname)
+    audio.save(fpath)
+
+    conn = None
+    cursor = None
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        cursor.execute(
+            "INSERT INTO recordings (user_id, filename, path, duration_sec) VALUES (%s, %s, %s, %s)",
+            (session["user_id"], audio.filename, fname, duration)
+        )
+        rec_id = cursor.lastrowid
+        conn.commit()
+        return jsonify({"ok": True, "recording_id": rec_id, "filename": audio.filename})
+    except Exception as e:
+        log.exception("upload-recording error")
+        return jsonify({"error": str(e)}), 500
+    finally:
+        if cursor:
+            cursor.close()
+        if conn:
+            conn.close()
+
+
+@app.route("/recording/<int:recording_id>")
+@login_required
+def recording_file(recording_id):
+    conn = None
+    cursor = None
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute(
+            "SELECT filename, path FROM recordings WHERE recording_id=%s AND user_id=%s",
+            (recording_id, session["user_id"])
+        )
+        rec = cursor.fetchone()
+    finally:
+        if cursor:
+            cursor.close()
+        if conn:
+            conn.close()
+
+    if not rec:
+        return jsonify({"error": "Not found"}), 404
+
+    fpath = os.path.join(os.getcwd(), "static", "recordings", rec["path"])
+    if not os.path.exists(fpath):
+        return jsonify({"error": "File missing"}), 404
+
+    as_dl = request.args.get("download") == "1"
+    return send_file(fpath, as_attachment=as_dl, download_name=rec["filename"])
+
+
+# ------------------------------------------------------------------
 # ROUTES
 # ------------------------------------------------------------------
 @app.route("/")
@@ -955,10 +1071,12 @@ def register():
             new_user_id = cursor.lastrowid
             conn.commit()
 
+            # One-time auto-login → open V2P directly after registration
             session.permanent = True
             session["user_id"] = new_user_id
             session["user_name"] = name
             session["user_role"] = "user"
+            session["sensitive_ok"] = False  # Dashboard/Admin still need re-auth
 
             flash(t("registered"), "success")
             return redirect(url_for("voice_to_procedure"))
@@ -977,6 +1095,8 @@ def register():
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
+    next_url = request.form.get("next") or request.args.get("next") or ""
+
     if request.method == "POST":
         email = request.form.get("email", "").strip().lower()
         password = request.form.get("password", "")
@@ -988,8 +1108,9 @@ def login():
             session["user_id"] = 0
             session["user_name"] = "Administrator"
             session["user_role"] = "admin"
+            session["sensitive_ok"] = True
             flash(t("login_success"), "success")
-            return redirect(url_for("admin_dashboard"))
+            return redirect(next_url if next_url.startswith("/") else url_for("admin_dashboard"))
 
         conn = None
         cursor = None
@@ -1015,12 +1136,18 @@ def login():
             session["user_role"] = user.get("role", "user")
             if user.get("language"):
                 session["language"] = user["language"]
-            flash(t("login_success"), "success")
+
+            if next_url.startswith("/"):
+                session["sensitive_ok"] = True
+                flash(t("login_success"), "success")
+                return redirect(next_url)
+
             if session["user_role"] == "admin":
+                session["sensitive_ok"] = True
                 return redirect(url_for("admin_dashboard"))
+            flash(t("login_success"), "success")
             return redirect(url_for("voice_to_procedure"))
 
-        # Single flash on failure — return 401 so client knows it failed
         flash(t("invalid_login"), "error")
         return render_template("login.html"), 401
 
@@ -1033,8 +1160,11 @@ def logout():
     return redirect(url_for("login"))
 
 
+# ------------------------------------------------------------------
+# DASHBOARD — sensitive (re-auth on every visit)
+# ------------------------------------------------------------------
 @app.route("/dashboard")
-@login_required
+@sensitive_login_required
 def dashboard():
     conn = None
     cursor = None
@@ -1069,12 +1199,20 @@ def dashboard():
         )
         total_warnings = cursor.fetchone()["total"]
 
+        cursor.execute(
+            "SELECT recording_id, filename, duration_sec, created_at FROM recordings "
+            "WHERE user_id=%s ORDER BY created_at DESC LIMIT 50",
+            (session["user_id"],)
+        )
+        recordings = cursor.fetchall()
+
         return render_template(
             "dashboard.html",
             procedures=procedures,
             total=total,
             total_steps=total_steps,
-            total_warnings=total_warnings
+            total_warnings=total_warnings,
+            recordings=recordings
         )
     finally:
         if cursor:
@@ -1101,7 +1239,7 @@ def profile():
 
         if not user:
             flash("User not found.", "error")
-            return redirect(url_for("dashboard"))
+            return redirect(url_for("voice_to_procedure"))
 
         cursor.execute(
             "SELECT COUNT(*) AS total FROM procedures WHERE user_id = %s",
@@ -1117,6 +1255,9 @@ def profile():
             conn.close()
 
 
+# ------------------------------------------------------------------
+# ADMIN — sensitive (always re-auth)
+# ------------------------------------------------------------------
 @app.route("/admin")
 @admin_required
 def admin_dashboard():
@@ -1472,6 +1613,18 @@ def init_db():
             source_lang VARCHAR(20),
             translated_text TEXT NOT NULL,
             target_lang VARCHAR(20),
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+        )
+        """)
+
+        cursor.execute("""
+        CREATE TABLE IF NOT EXISTS recordings (
+            recording_id INT AUTO_INCREMENT PRIMARY KEY,
+            user_id INT NOT NULL,
+            filename VARCHAR(255),
+            path VARCHAR(255) NOT NULL,
+            duration_sec INT DEFAULT 0,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
         )

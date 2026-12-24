@@ -2,61 +2,442 @@
 <html lang="{{ current_lang }}">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ t('register') }} - {{ t('app_name') }}</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>{{ t('register') }} – {{ t('app_name') }}</title>
     <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
+        /* ----- reset & base ----- */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-card: #1a2d5c;
+            --bg-card-2: #162650;
+            --line: rgba(255, 255, 255, 0.08);
+            --text: #e8eefc;
+            --text-dim: #9fb0d0;
+            --accent: #4f7cff;
+            --accent-2: #3b63e6;
+            --accent-soft: #8fa8ff;
+        }
+
+        html, body {
+            height: 100%;
+        }
+
         body {
-            font-family: "Segoe UI", Arial, sans-serif;
-            background: #0b0f19; color: #e5e7eb; min-height: 100vh;
-            display: flex; flex-direction: column;
+            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+            background: radial-gradient(1200px 700px at 50% 10%, #1e3a8a 0%, #0f2454 35%, #0a1738 65%, #071028 100%);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
         }
+
+        /* ----- navbar ----- */
         .navbar {
-            display: flex; justify-content: space-between; align-items: center;
-            background: #05070d; padding: 16px 32px; border-bottom: 1px solid #1f2937;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(4, 12, 32, 0.75);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            padding: 0.85rem 2rem;
+            border-bottom: 1px solid var(--line);
+            flex-wrap: wrap;
+            gap: 0.75rem;
         }
-        .navbar .brand a { color: #fff; font-size: 22px; font-weight: 800; text-decoration: none; }
-        .navbar nav { display: flex; align-items: center; gap: 14px; }
-        .navbar nav a { color: #9ca3af; text-decoration: none; font-size: 15px; }
-        .navbar nav a:hover { color: #60a5fa; }
+
+        .brand a {
+            color: #f8fafc;
+            font-size: 1.5rem;
+            font-weight: 800;
+            text-decoration: none;
+            letter-spacing: -0.02em;
+        }
+
+        .brand a:hover {
+            opacity: 0.85;
+        }
+
+        .navbar nav {
+            display: flex;
+            align-items: center;
+            gap: 1.15rem;
+            flex-wrap: wrap;
+        }
+
+        .navbar nav a {
+            color: var(--text-dim);
+            text-decoration: none;
+            font-size: 0.92rem;
+            font-weight: 500;
+            transition: color 0.15s ease;
+        }
+
+        .navbar nav a:hover {
+            color: var(--accent-soft);
+        }
+
         .lang-select {
-            background: #0b0f19; color: #e5e7eb; border: 1px solid #374151;
-            border-radius: 8px; padding: 6px 10px; font-size: 13px;
+            background: rgba(255, 255, 255, 0.06);
+            color: var(--text);
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            padding: 0.4rem 0.75rem;
+            font-size: 0.82rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
         }
-        .container { flex: 1; max-width: 460px; width: 100%; margin: 60px auto; padding: 0 20px; }
+
+        .lang-select:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(79, 124, 255, 0.25);
+        }
+
+        /* ----- main container ----- */
+        .container {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem 1.15rem;
+        }
+
+        /* ----- card ----- */
         .card {
-            background: #111827; padding: 34px; border-radius: 16px;
-            border: 1px solid #1f2937; box-shadow: 0 20px 50px rgba(0,0,0,0.4);
+            background: linear-gradient(180deg, var(--bg-card) 0%, var(--bg-card-2) 100%);
+            border-radius: 24px;
+            padding: 2.25rem 2rem 1.9rem;
+            width: 100%;
+            max-width: 420px;
+            border: 1px solid var(--line);
+            box-shadow:
+                0 30px 70px -20px rgba(0, 0, 0, 0.75),
+                0 0 0 1px rgba(255, 255, 255, 0.04),
+                inset 0 1px 0 rgba(255, 255, 255, 0.06);
+            color: var(--text);
         }
-        .card h2 { margin-bottom: 8px; color: #f9fafb; font-size: 26px; }
-        .card p.sub { color: #9ca3af; font-size: 14px; margin-bottom: 22px; }
-        form { display: flex; flex-direction: column; gap: 14px; }
-        label { font-weight: 600; font-size: 13px; color: #cbd5e1; text-transform: uppercase; letter-spacing: 0.5px; }
+
+        /* ----- header with metal icon ----- */
+        .card-header {
+            text-align: center;
+            margin-bottom: 1.6rem;
+        }
+
+        .brand-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 56px;
+            height: 56px;
+            border-radius: 16px;
+            margin-bottom: 0.85rem;
+            background: linear-gradient(145deg, #f1f5f9 0%, #cbd5e1 28%, #94a3b8 50%, #cbd5e1 72%, #f8fafc 100%);
+            border: 1px solid #64748b;
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.95),
+                inset 0 -1px 0 rgba(0, 0, 0, 0.25),
+                0 6px 16px rgba(0, 0, 0, 0.45);
+            color: #0f172a;
+        }
+
+        .brand-icon svg {
+            width: 30px;
+            height: 30px;
+            display: block;
+        }
+
+        .card-header h2 {
+            font-size: 1.7rem;
+            font-weight: 700;
+            color: #f8fafc;
+            letter-spacing: -0.02em;
+            margin-bottom: 0.3rem;
+        }
+
+        .card-header p.sub {
+            color: var(--text-dim);
+            font-size: 0.92rem;
+            font-weight: 400;
+            margin-bottom: 0;
+        }
+
+        /* ----- form ----- */
+        form {
+            display: flex;
+            flex-direction: column;
+            gap: 1.05rem;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+        }
+
+        label {
+            font-weight: 600;
+            font-size: 0.78rem;
+            color: #b8c6e4;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        .input-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .input-wrapper .icon {
+            position: absolute;
+            left: 0.95rem;
+            color: #7f93bd;
+            font-size: 1.05rem;
+            line-height: 1;
+            pointer-events: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
         input {
-            padding: 13px; border: 1px solid #374151; border-radius: 10px;
-            font-size: 15px; outline: none; background: #0b0f19; color: #e5e7eb;
+            width: 100%;
+            padding: 0.85rem 1rem 0.85rem 2.65rem;
+            border: 1.5px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            font-size: 0.95rem;
+            background: rgba(8, 16, 38, 0.65);
+            color: var(--text);
+            transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
         }
-        input:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,0.25); }
+
+        input::placeholder {
+            color: #7f93bd;
+            font-weight: 400;
+        }
+
+        input:hover {
+            border-color: rgba(255, 255, 255, 0.18);
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--accent);
+            background: rgba(8, 16, 38, 0.9);
+            box-shadow: 0 0 0 4px rgba(79, 124, 255, 0.2);
+        }
+
+        /* ----- password hint ----- */
+        .hint {
+            font-size: 0.78rem;
+            color: var(--text-dim);
+            margin-top: 0.15rem;
+            line-height: 1.4;
+        }
+
+        /* ----- buttons ----- */
         .btn {
-            background: #2563eb; color: #fff; padding: 13px; border: none;
-            border-radius: 10px; font-size: 15px; font-weight: 700;
-            cursor: pointer; margin-top: 8px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.55rem;
+            padding: 0.88rem 1.1rem;
+            border: none;
+            border-radius: 12px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
+            letter-spacing: 0.01em;
+            text-decoration: none;
         }
-        .btn:hover { background: #1d4ed8; }
-        .muted { margin-top: 20px; font-size: 14px; color: #9ca3af; text-align: center; }
-        .muted a { color: #60a5fa; text-decoration: none; }
-        .alert { padding: 12px; border-radius: 10px; margin-bottom: 16px; font-size: 14px; }
-        .alert.error { background: #7f1d1d; color: #fecaca; border: 1px solid #b91c1c; }
-        .alert.success { background: #14532d; color: #bbf7d0; border: 1px solid #16a34a; }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent), var(--accent-2));
+            color: #ffffff;
+            box-shadow: 0 6px 18px rgba(59, 99, 230, 0.45);
+        }
+
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #5b86ff, #3456d6);
+            box-shadow: 0 8px 22px rgba(59, 99, 230, 0.55);
+        }
+
+        .btn-icon {
+            font-size: 1.1rem;
+            line-height: 1;
+        }
+
+        /* ----- divider ----- */
+        .divider {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin: 0.35rem 0 0.1rem;
+            color: #7f93bd;
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+
+        .divider::before,
+        .divider::after {
+            content: "";
+            flex: 1;
+            height: 1px;
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        /* ----- footer / helper text ----- */
+        .muted {
+            margin-top: 1.3rem;
+            font-size: 0.88rem;
+            color: var(--text-dim);
+            text-align: center;
+        }
+
+        .muted a {
+            color: var(--accent-soft);
+            text-decoration: none;
+            font-weight: 500;
+        }
+
+        .muted a:hover {
+            text-decoration: underline;
+        }
+
+        .back-home {
+            display: block;
+            text-align: left;
+            margin-top: 1.1rem;
+            font-size: 0.88rem;
+        }
+
+        .back-home a {
+            color: var(--accent-soft);
+            text-decoration: none;
+            font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+        }
+
+        .back-home a:hover {
+            text-decoration: underline;
+        }
+
+        /* ----- alerts ----- */
+        .alert {
+            padding: 0.8rem 1rem;
+            border-radius: 12px;
+            margin-bottom: 1rem;
+            font-size: 0.88rem;
+            font-weight: 500;
+            border-left: 4px solid;
+            background: rgba(127, 29, 29, 0.55);
+            color: #fecaca;
+            border-left-color: #ef4444;
+        }
+
+        .alert.success {
+            background: rgba(20, 83, 45, 0.55);
+            color: #bbf7d0;
+            border-left-color: #22c55e;
+        }
+
+        .alert.error {
+            background: rgba(127, 29, 29, 0.55);
+            color: #fecaca;
+            border-left-color: #ef4444;
+        }
+
+        /* ----- responsive: laptop & mobile ----- */
+        @media (max-width: 768px) {
+            .navbar {
+                padding: 0.75rem 1.15rem;
+            }
+
+            .card {
+                padding: 1.9rem 1.4rem 1.6rem;
+                border-radius: 20px;
+            }
+
+            .card-header h2 {
+                font-size: 1.5rem;
+            }
+        }
+
+        @media (max-width: 420px) {
+            .container {
+                padding: 1.2rem 0.85rem;
+            }
+
+            .navbar {
+                padding: 0.65rem 0.9rem;
+            }
+
+            .brand a {
+                font-size: 1.25rem;
+            }
+
+            .navbar nav {
+                gap: 0.85rem;
+            }
+
+            .navbar nav a {
+                font-size: 0.85rem;
+            }
+
+            .card {
+                padding: 1.6rem 1.15rem 1.4rem;
+                border-radius: 18px;
+            }
+
+            .card-header h2 {
+                font-size: 1.35rem;
+            }
+
+            input {
+                padding: 0.8rem 0.9rem 0.8rem 2.5rem;
+                font-size: 0.92rem;
+            }
+
+            .btn {
+                padding: 0.82rem 0.95rem;
+                font-size: 0.92rem;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            * {
+                transition: none !important;
+            }
+        }
     </style>
 </head>
 <body>
+    <!-- Navbar -->
     <header class="navbar">
-        <div class="brand"><a href="/">V2P</a></div>
+        <div class="brand">
+            <a href="/">{{ t('app_name') }}</a>
+        </div>
         <nav>
             <a href="/login">{{ t('login') }}</a>
             <a href="/register">{{ t('register') }}</a>
-            <select class="lang-select" onchange="location.href='/set-language/' + this.value">
+            <select class="lang-select" onchange="location.href='/set-language/' + this.value" aria-label="{{ t('language') }}">
                 {% for l in available_langs %}
                     <option value="{{ l }}" {% if l == current_lang %}selected{% endif %}>{{ l|upper }}</option>
                 {% endfor %}
@@ -64,32 +445,165 @@
         </nav>
     </header>
 
+    <!-- Main content -->
     <main class="container">
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% if messages %}
-                {% for category, message in messages %}
-                    <div class="alert {{ category }}">{{ message }}</div>
-                {% endfor %}
+                <div style="width:100%;max-width:420px;margin-bottom:1rem;">
+                    {% for category, message in messages %}
+                        <div class="alert {{ category }}">{{ message }}</div>
+                    {% endfor %}
+                </div>
             {% endif %}
         {% endwith %}
 
-        <section class="card">
-            <h2>{{ t('create_account') }}</h2>
-            <p class="sub">{{ t('app_name') }}</p>
-            <form method="POST" action="/register">
-                <label>{{ t('name') }}</label>
-                <input type="text" name="name" placeholder="John Doe" required>
+        <section class="card" aria-labelledby="register-heading">
+            <!-- Metal icon header -->
+            <div class="card-header">
+                <div class="brand-icon" aria-hidden="true">
+                    <!-- monochrome user-plus (metal) -->
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+                         stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="10" cy="8" r="3.6" fill="currentColor" stroke="none"/>
+                        <path d="M3.5 20c0-3.6 2.9-6.5 6.5-6.5s6.5 2.9 6.5 6.5"
+                              fill="currentColor" stroke="none"/>
+                        <path d="M19 8v6M16 11h6" stroke="currentColor" stroke-width="2.2"/>
+                    </svg>
+                </div>
+                <h2 id="register-heading">{{ t('create_account') }}</h2>
+                <p class="sub">{{ t('app_name') }}</p>
+            </div>
 
-                <label>{{ t('email') }}</label>
-                <input type="email" name="email" placeholder="you@example.com" required>
+            <!-- Register form -->
+            <form method="POST" action="/register" novalidate>
+                <div class="form-group">
+                    <label for="name">{{ t('name') }}</label>
+                    <div class="input-wrapper">
+                        <span class="icon" aria-hidden="true">👤</span>
+                        <input
+                            type="text"
+                            id="name"
+                            name="name"
+                            placeholder="John Doe"
+                            autocomplete="name"
+                            required
+                            aria-required="true"
+                        >
+                    </div>
+                </div>
 
-                <label>{{ t('password') }}</label>
-                <input type="password" name="password" placeholder="••••••••" required>
+                <div class="form-group">
+                    <label for="email">{{ t('email') }}</label>
+                    <div class="input-wrapper">
+                        <span class="icon" aria-hidden="true">✉️</span>
+                        <input
+                            type="email"
+                            id="email"
+                            name="email"
+                            placeholder="you@example.com"
+                            autocomplete="email"
+                            inputmode="email"
+                            required
+                            aria-required="true"
+                        >
+                    </div>
+                </div>
 
-                <button class="btn" type="submit">{{ t('create_account') }}</button>
+                <div class="form-group">
+                    <label for="password">{{ t('password') }}</label>
+                    <div class="input-wrapper">
+                        <span class="icon" aria-hidden="true">🔒</span>
+                        <input
+                            type="password"
+                            id="password"
+                            name="password"
+                            placeholder="••••••••"
+                            autocomplete="new-password"
+                            minlength="6"
+                            required
+                            aria-required="true"
+                        >
+                    </div>
+                    <div class="hint">At least 6 characters.</div>
+                </div>
+
+                <button class="btn btn-primary" type="submit">
+                    <span class="btn-icon" aria-hidden="true">→</span>
+                    {{ t('create_account') }}
+                </button>
             </form>
-            <p class="muted">{{ t('have_account') }} <a href="/login">{{ t('login') }}</a></p>
+
+            <div class="divider">or</div>
+
+            <p class="muted">
+                {{ t('have_account') }} <a href="/login">{{ t('login') }}</a>
+            </p>
+
+            <div class="back-home">
+                <a href="/">← Back to home</a>
+            </div>
         </section>
     </main>
+
+    <!-- client-side validation -->
+    <script>
+        (function () {
+            const form = document.querySelector("form");
+            if (!form) return;
+
+            const nameEl = document.getElementById("name");
+            const emailEl = document.getElementById("email");
+            const passwordEl = document.getElementById("password");
+
+            function setBorder(el, bad) {
+                el.style.borderColor = bad ? "#ef4444" : "rgba(255,255,255,0.1)";
+            }
+
+            form.addEventListener("submit", function (e) {
+                let valid = true;
+
+                if (!nameEl.value.trim() || nameEl.value.trim().length < 2) {
+                    setBorder(nameEl, true);
+                    valid = false;
+                } else {
+                    setBorder(nameEl, false);
+                }
+
+                const emailVal = emailEl.value.trim();
+                if (!emailVal || !emailVal.includes("@") || !emailVal.includes(".")) {
+                    setBorder(emailEl, true);
+                    valid = false;
+                } else {
+                    setBorder(emailEl, false);
+                }
+
+                if (!passwordEl.value || passwordEl.value.length < 6) {
+                    setBorder(passwordEl, true);
+                    valid = false;
+                } else {
+                    setBorder(passwordEl, false);
+                }
+
+                if (!valid) {
+                    e.preventDefault();
+                    const alertBox = document.createElement("div");
+                    alertBox.className = "alert error";
+                    alertBox.textContent =
+                        "Please enter a valid name, email, and password (min. 6 characters).";
+                    const existing = form.parentNode.querySelector(".alert");
+                    if (existing) existing.remove();
+                    form.parentNode.insertBefore(alertBox, form);
+                }
+            });
+
+            [nameEl, emailEl, passwordEl].forEach(function (el) {
+                if (el) {
+                    el.addEventListener("input", function () {
+                        setBorder(el, false);
+                    });
+                }
+            });
+        })();
+    </script>
 </body>
 </html>

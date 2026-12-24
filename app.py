@@ -2,36 +2,85 @@ import os
 import re
 import uuid
 import shutil
-import mysql.connector
+import logging
 from datetime import timedelta
+from functools import wraps
+
+import mysql.connector
 from flask import (
     Flask, render_template, request, redirect,
     url_for, flash, session, jsonify
 )
 from werkzeug.security import generate_password_hash, check_password_hash
+from werkzeug.utils import secure_filename
 
 from config import Config
 
+# ------------------------------------------------------------------
+# LOGGING
+# ------------------------------------------------------------------
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(message)s"
+)
+log = logging.getLogger("v2p")
+
+# ------------------------------------------------------------------
+# APP SETUP
+# ------------------------------------------------------------------
 app = Flask(__name__)
 app.config.from_object(Config)
 
 app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(days=30)
 app.config["SESSION_COOKIE_PERMANENT"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
-app.config["SESSION_COOKIE_SECURE"] = False
+app.config["SESSION_COOKIE_HTTPONLY"] = True
 
+# Auto-enable secure cookies when deployed behind HTTPS (Render / Railway)
+if os.environ.get("RENDER") or os.environ.get("FORCE_HTTPS") == "1":
+    app.config["SESSION_COOKIE_SECURE"] = True
+else:
+    app.config["SESSION_COOKIE_SECURE"] = False
 
-# ---------------- FFMPEG AUTO-DETECT ----------------
+app.config["MAX_CONTENT_LENGTH"] = 50 * 1024 * 1024  # 50 MB upload cap
+
+# ------------------------------------------------------------------
+# CONFIG SANITY CHECK
+# ------------------------------------------------------------------
+try:
+    _db_ok = bool(getattr(Config, "DB_CONFIG", None))
+except Exception:
+    _db_ok = False
+
+if not _db_ok:
+    log.warning("DB_CONFIG missing in config.py — database routes will fail.")
+if not getattr(Config, "ADMIN_EMAIL", None) or not getattr(Config, "ADMIN_PASSWORD", None):
+    log.warning("ADMIN_EMAIL / ADMIN_PASSWORD missing in config.py.")
+
+# ------------------------------------------------------------------
+# FFMPEG AUTO-DETECT
+# ------------------------------------------------------------------
 FFMPEG_PATH = shutil.which("ffmpeg")
 if not FFMPEG_PATH:
-    base = os.path.expandvars(r"%LOCALAPPDATA%\Microsoft\WinGet\Packages")
-    if os.path.isdir(base):
-        for d in os.listdir(base):
-            if "ffmpeg" in d.lower():
-                for root, dirs, files in os.walk(os.path.join(base, d)):
-                    if "ffmpeg.exe" in files:
-                        FFMPEG_PATH = os.path.join(root, "ffmpeg.exe")
-                        break
+    candidates = [
+        os.path.expandvars(r"%LOCALAPPDATA%\Microsoft\WinGet\Packages"),
+        "/usr/bin",
+        "/usr/local/bin",
+        "/opt/homebrew/bin",
+    ]
+    for base in candidates:
+        if os.path.isdir(base) and "WinGet" in base:
+            for d in os.listdir(base):
+                if "ffmpeg" in d.lower():
+                    for root, _dirs, files in os.walk(os.path.join(base, d)):
+                        if "ffmpeg.exe" in files:
+                            FFMPEG_PATH = os.path.join(root, "ffmpeg.exe")
+                            break
+        elif base in ("/usr/bin", "/usr/local/bin", "/opt/homebrew/bin"):
+            candidate = os.path.join(base, "ffmpeg")
+            if os.path.isfile(candidate):
+                FFMPEG_PATH = candidate
+                break
 
 if FFMPEG_PATH:
     os.environ["PATH"] += os.pathsep + os.path.dirname(FFMPEG_PATH)
@@ -40,13 +89,21 @@ if FFMPEG_PATH:
         AudioSegment.converter = FFMPEG_PATH
     except Exception:
         pass
+    log.info("FFmpeg found at: %s", FFMPEG_PATH)
+else:
+    log.warning("FFmpeg not found on PATH. Audio conversion may fail.")
 
 
+# ------------------------------------------------------------------
+# DATABASE
+# ------------------------------------------------------------------
 def get_db_connection():
     return mysql.connector.connect(**Config.DB_CONFIG)
 
 
-# ---------------- MULTI LANGUAGE ----------------
+# ------------------------------------------------------------------
+# MULTI LANGUAGE
+# ------------------------------------------------------------------
 TRANSLATIONS = {
     "en": {
         "app_name": "Voice to Procedure", "login": "Login", "register": "Register",
@@ -291,11 +348,16 @@ def t(key):
 
 @app.context_processor
 def inject_t():
-    return {"t": t, "current_lang": get_lang(), "available_langs": ["en", "hi", "mr", "es", "fr"]}
+    return {
+        "t": t,
+        "current_lang": get_lang(),
+        "available_langs": ["en", "hi", "mr", "es", "fr"],
+    }
 
 
-# ---------------- NLP ENGINE ----------------
-
+# ------------------------------------------------------------------
+# NLP ENGINE
+# ------------------------------------------------------------------
 WARNING_KEYWORDS = [
     "warning", "caution", "careful", "danger", "risk",
     "avoid", "do not", "never", "important", "alert",
@@ -460,10 +522,12 @@ def nlp_classify(sentence):
 
 
 def nlp_extract_keywords(text):
-    words = re.findall(r"[\w\u0900-\u097F]{3,}", text.lower())
-    stop = {"this", "that", "with", "from", "then", "will", "have",
-            "your", "into", "after", "before", "should", "must",
-            "first", "next", "last", "आणि", "हे", "ते"}
+    words = re.findall(r"[\w\u0900-\u097F]{3,}", (text or "").lower())
+    stop = {
+        "this", "that", "with", "from", "then", "will", "have",
+        "your", "into", "after", "before", "should", "must",
+        "first", "next", "last", "आणि", "हे", "ते"
+    }
     freq = {}
     for w in words:
         if w in stop:
@@ -516,12 +580,16 @@ def generate_procedure(original_text):
     return "\n".join(lines), steps, warnings, keywords
 
 
-# ---------------- AUTH HELPERS ----------------
+# ------------------------------------------------------------------
+# AUTH HELPERS
+# ------------------------------------------------------------------
 def login_required(fn):
-    from functools import wraps
     @wraps(fn)
     def wrapper(*args, **kwargs):
         if "user_id" not in session:
+            if request.path.startswith("/transcribe") or request.path.startswith("/translate-ajax") \
+                    or request.path.startswith("/translator/save") or request.is_json:
+                return jsonify({"error": "Session expired. Please login again."}), 401
             flash(t("please_login"), "error")
             return redirect(url_for("login"))
         return fn(*args, **kwargs)
@@ -529,7 +597,6 @@ def login_required(fn):
 
 
 def admin_required(fn):
-    from functools import wraps
     @wraps(fn)
     def wrapper(*args, **kwargs):
         if "user_id" not in session:
@@ -542,45 +609,57 @@ def admin_required(fn):
     return wrapper
 
 
-# ---------------- BACKEND TRANSCRIBE (FASTER + UNLIMITED) ----------------
+# ------------------------------------------------------------------
+# AUDIO TRANSCRIPTION
+# ------------------------------------------------------------------
+def _safe_remove(path):
+    try:
+        if path and os.path.exists(path):
+            os.remove(path)
+    except Exception:
+        pass
+
+
 def transcribe_audio_file(path, lang="en"):
+    """Convert audio file -> text using Google Speech Recognition."""
     import speech_recognition as sr
-    from pydub import AudioSegment
-    from pydub.silence import detect_leading_silence
+
+    wav_for_speech = path
+    cleaned_path = None
 
     try:
-        sound = AudioSegment.from_file(path)
+        from pydub import AudioSegment
+        from pydub.silence import detect_leading_silence
 
-        # Faster: trim start only (not full reverse scan)
+        sound = AudioSegment.from_file(path)
+        if len(sound) < 800:
+            raise Exception("Audio clip is too short. Speak at least 1 second.")
+
         start_trim = detect_leading_silence(sound, silence_threshold=-45.0, chunk_size=25)
         duration = len(sound)
         trimmed = sound[start_trim:] if duration - start_trim > 1000 else sound
 
-        # Filter fan rumble + hiss, boost voice
         filtered = trimmed.high_pass_filter(350).low_pass_filter(3000)
         filtered = filtered.apply_gain(+8)
 
-        cleaned = path.replace(".wav", "_clean.wav")
-        filtered.export(cleaned, format="wav")
-        path = cleaned
+        cleaned_path = path + "_clean.wav"
+        filtered.export(cleaned_path, format="wav")
+        wav_for_speech = cleaned_path
 
     except Exception as e:
-        print("Audio clean failed:", e)
+        log.warning("Audio pre-processing failed (using raw file): %s", e)
 
     recognizer = sr.Recognizer()
     recognizer.energy_threshold = 300
     recognizer.dynamic_energy_threshold = True
     recognizer.pause_threshold = 0.8
 
-    with sr.AudioFile(path) as source:
+    with sr.AudioFile(wav_for_speech) as source:
         audio = recognizer.record(source)
 
     selected_map = {
-        "en": "en-US",
-        "hi": "hi-IN",
-        "mr": "mr-IN",
-        "es": "es-ES",
-        "fr": "fr-FR"
+        "en": "en-US", "hi": "hi-IN", "mr": "mr-IN",
+        "es": "es-ES", "fr": "fr-FR"
     }
     selected = selected_map.get(lang, "en-US")
 
@@ -603,21 +682,25 @@ def transcribe_audio_file(path, lang="en"):
             if best_text and len(best_text.strip()) >= 4:
                 break
         except sr.UnknownValueError:
-            last_error = "Audio was unclear"
+            last_error = "Audio was unclear or silent."
             continue
         except sr.RequestError as e:
-            last_error = f"Google Speech API unreachable: {e}"
+            last_error = f"Speech API unreachable: {e}"
             continue
+
+    _safe_remove(cleaned_path)
 
     if best_text:
         return best_text
 
     raise Exception(
-        last_error or "Speech unclear or too much background noise. Move closer to mic and speak clearly."
+        last_error or "Speech unclear. Move closer to the mic and speak clearly."
     )
 
 
-# ---------------- TRANSLATE HELPER ----------------
+# ------------------------------------------------------------------
+# TRANSLATE HELPER (chunked for long text)
+# ------------------------------------------------------------------
 def translate_text(text, target_lang="en", source_lang="auto"):
     if not text:
         return ""
@@ -625,34 +708,49 @@ def translate_text(text, target_lang="en", source_lang="auto"):
         import requests
 
         url = "https://translate.googleapis.com/translate_a/single"
-        params = {
-            "client": "gtx",
-            "sl": source_lang,
-            "tl": target_lang,
-            "dt": "t",
-            "q": text,
-        }
         headers = {
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-                          "AppleWebKit/537.36 (KHTML, like Gecko) "
-                          "Chrome/120.0 Safari/537.36"
+            "User-Agent": (
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                "AppleWebKit/537.36 (KHTML, like Gecko) "
+                "Chrome/120.0 Safari/537.36"
+            )
         }
 
-        r = requests.get(url, params=params, headers=headers, timeout=15)
-        r.raise_for_status()
-        data = r.json()
-        translated = "".join(part[0] for part in data[0] if part and part[0])
-        return translated
+        # Google translate GET URL cap is ~5k chars; chunk to be safe
+        chunks = []
+        step = 4500
+        for i in range(0, len(text), step):
+            chunks.append(text[i:i + step])
+
+        out_parts = []
+        for chunk in chunks:
+            params = {
+                "client": "gtx",
+                "sl": source_lang,
+                "tl": target_lang,
+                "dt": "t",
+                "q": chunk,
+            }
+            r = requests.get(url, params=params, headers=headers, timeout=15)
+            r.raise_for_status()
+            data = r.json()
+            translated = "".join(part[0] for part in data[0] if part and part[0])
+            out_parts.append(translated)
+
+        return "".join(out_parts)
     except Exception as e:
-        print("Translate failed:", e)
+        log.warning("Translate failed: %s", e)
         return text
 
 
-# ---------------- AJAX TRANSCRIBE ROUTE ----------------
-
+# ------------------------------------------------------------------
+# AJAX TRANSCRIBE ROUTE
+# ------------------------------------------------------------------
 @app.route("/transcribe", methods=["POST"])
 @login_required
 def transcribe_route():
+    raw_path = None
+    wav_path = None
     try:
         if "audio" not in request.files:
             return jsonify({"error": "No audio file uploaded"}), 400
@@ -661,40 +759,52 @@ def transcribe_route():
         if not audio_file or audio_file.filename == "":
             return jsonify({"error": "Empty audio file"}), 400
 
+        # Detect extension from filename / mime — supports webm, mp4, m4a, ogg, wav, mp3
+        ext = os.path.splitext(secure_filename(audio_file.filename))[1].lower() or ".webm"
+        if ext not in (".webm", ".mp4", ".m4a", ".ogg", ".wav", ".mp3"):
+            ext = ".webm"
+
         upload_dir = os.path.join(os.getcwd(), "generated_pdfs")
         os.makedirs(upload_dir, exist_ok=True)
 
-        raw_path = os.path.join(upload_dir, f"voice_{uuid.uuid4().hex}.webm")
+        raw_path = os.path.join(upload_dir, f"voice_{uuid.uuid4().hex}{ext}")
         audio_file.save(raw_path)
 
-        if os.path.getsize(raw_path) < 3000:
+        size = os.path.getsize(raw_path)
+        if size < 2500:
             return jsonify({"error": "Recording too short. Speak at least 1 second."}), 400
+        if size > 25 * 1024 * 1024:
+            return jsonify({"error": "Audio file is too large (max 25 MB)."}), 413
 
-        wav_path = raw_path.replace(".webm", ".wav")
-
-        try:
-            from pydub import AudioSegment
-            if FFMPEG_PATH:
-                AudioSegment.converter = FFMPEG_PATH
-            AudioSegment.from_file(raw_path).export(wav_path, format="wav")
-        except Exception as e:
-            return jsonify({"error": f"FFmpeg conversion failed: {e}"}), 500
+        # Convert to WAV unless already WAV
+        if ext == ".wav":
+            wav_path = raw_path
+        else:
+            wav_path = os.path.join(upload_dir, f"voice_{uuid.uuid4().hex}.wav")
+            try:
+                from pydub import AudioSegment
+                if FFMPEG_PATH:
+                    AudioSegment.converter = FFMPEG_PATH
+                AudioSegment.from_file(raw_path).export(wav_path, format="wav")
+            except Exception as e:
+                log.exception("FFmpeg conversion failed")
+                return jsonify({"error": f"Audio conversion failed: {e}"}), 500
 
         text = transcribe_audio_file(wav_path, lang=get_lang())
-
-        for p in [raw_path, wav_path]:
-            if os.path.exists(p):
-                os.remove(p)
-
         return jsonify({"transcript": text})
 
     except Exception as e:
-        print("Transcribe error:", e)
+        log.exception("Transcribe error")
         return jsonify({"error": str(e)}), 500
+    finally:
+        if wav_path and wav_path != raw_path:
+            _safe_remove(wav_path)
+        _safe_remove(raw_path)
 
 
-# ---------------- AJAX TRANSLATE ROUTE ----------------
-
+# ------------------------------------------------------------------
+# AJAX TRANSLATE ROUTE
+# ------------------------------------------------------------------
 @app.route("/translate-ajax", methods=["POST"])
 @login_required
 def translate_ajax():
@@ -709,15 +819,18 @@ def translate_ajax():
         translated = translate_text(text, target_lang=target)
         return jsonify({"translated": translated})
     except Exception as e:
-        print("Translate AJAX error:", e)
+        log.exception("Translate AJAX error")
         return jsonify({"error": str(e)}), 500
 
 
-# ---------------- SAVE / DELETE TRANSLATION ----------------
-
+# ------------------------------------------------------------------
+# SAVE / DELETE TRANSLATION
+# ------------------------------------------------------------------
 @app.route("/translator/save", methods=["POST"])
 @login_required
 def translator_save():
+    conn = None
+    cursor = None
     try:
         data = request.get_json(silent=True) or {}
         source_text = (data.get("source_text") or "").strip()
@@ -736,31 +849,44 @@ def translator_save():
             (session["user_id"], source_text, source_lang, translated_text, target_lang)
         )
         conn.commit()
-        cursor.close()
-        conn.close()
         return jsonify({"status": "saved"})
     except Exception as e:
-        print("Save translation error:", e)
+        log.exception("Save translation error")
         return jsonify({"error": str(e)}), 500
+    finally:
+        if cursor:
+            cursor.close()
+        if conn:
+            conn.close()
 
 
 @app.route("/translator/delete/<int:translation_id>", methods=["POST"])
 @login_required
 def translator_delete(translation_id):
-    conn = get_db_connection()
-    cursor = conn.cursor()
-    cursor.execute(
-        "DELETE FROM translations WHERE translation_id = %s AND user_id = %s",
-        (translation_id, session["user_id"])
-    )
-    conn.commit()
-    cursor.close()
-    conn.close()
-    return jsonify({"status": "deleted"})
+    conn = None
+    cursor = None
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        cursor.execute(
+            "DELETE FROM translations WHERE translation_id = %s AND user_id = %s",
+            (translation_id, session["user_id"])
+        )
+        conn.commit()
+        return jsonify({"status": "deleted"})
+    except Exception as e:
+        log.exception("Delete translation error")
+        return jsonify({"error": str(e)}), 500
+    finally:
+        if cursor:
+            cursor.close()
+        if conn:
+            conn.close()
 
 
-# ---------------- ROUTES ----------------
-
+# ------------------------------------------------------------------
+# ROUTES
+# ------------------------------------------------------------------
 @app.route("/")
 def index():
     return render_template("splash.html")
@@ -775,12 +901,17 @@ def check_login():
 
 @app.route("/health")
 def health():
+    status = {"status": "ok", "database": "unknown", "ffmpeg": bool(FFMPEG_PATH)}
     try:
         conn = get_db_connection()
         conn.close()
-        return {"status": "ok", "database": "connected"}
+        status["database"] = "connected"
+        return status, 200
     except Exception as e:
-        return {"status": "error", "message": str(e)}, 500
+        status["status"] = "error"
+        status["database"] = "failed"
+        status["message"] = str(e)
+        return status, 500
 
 
 @app.route("/set-language/<lang>")
@@ -801,33 +932,45 @@ def register():
             flash(t("all_fields"), "error")
             return redirect(url_for("register"))
 
-        conn = get_db_connection()
-        cursor = conn.cursor(dictionary=True)
-
-        cursor.execute("SELECT user_id FROM users WHERE email = %s", (email,))
-        if cursor.fetchone():
-            cursor.close()
-            conn.close()
-            flash(t("email_exists"), "error")
+        if len(password) < 6:
+            flash("Password must be at least 6 characters.", "error")
             return redirect(url_for("register"))
 
-        password_hash = generate_password_hash(password)
-        cursor.execute(
-            "INSERT INTO users (name, email, password, role, language) VALUES (%s, %s, %s, %s, %s)",
-            (name, email, password_hash, "user", get_lang())
-        )
-        new_user_id = cursor.lastrowid
-        conn.commit()
-        cursor.close()
-        conn.close()
+        conn = None
+        cursor = None
+        try:
+            conn = get_db_connection()
+            cursor = conn.cursor(dictionary=True)
 
-        session.permanent = True
-        session["user_id"] = new_user_id
-        session["user_name"] = name
-        session["user_role"] = "user"
+            cursor.execute("SELECT user_id FROM users WHERE email = %s", (email,))
+            if cursor.fetchone():
+                flash(t("email_exists"), "error")
+                return redirect(url_for("register"))
 
-        flash(t("registered"), "success")
-        return redirect(url_for("voice_to_procedure"))
+            password_hash = generate_password_hash(password)
+            cursor.execute(
+                "INSERT INTO users (name, email, password, role, language) VALUES (%s, %s, %s, %s, %s)",
+                (name, email, password_hash, "user", get_lang())
+            )
+            new_user_id = cursor.lastrowid
+            conn.commit()
+
+            session.permanent = True
+            session["user_id"] = new_user_id
+            session["user_name"] = name
+            session["user_role"] = "user"
+
+            flash(t("registered"), "success")
+            return redirect(url_for("voice_to_procedure"))
+        except Exception as e:
+            log.exception("Register error")
+            flash("Registration failed. Please try again.", "error")
+            return redirect(url_for("register"))
+        finally:
+            if cursor:
+                cursor.close()
+            if conn:
+                conn.close()
 
     return render_template("register.html")
 
@@ -838,7 +981,9 @@ def login():
         email = request.form.get("email", "").strip().lower()
         password = request.form.get("password", "")
 
-        if email == Config.ADMIN_EMAIL and password == Config.ADMIN_PASSWORD:
+        # Admin shortcut
+        if email == getattr(Config, "ADMIN_EMAIL", None) and \
+                password == getattr(Config, "ADMIN_PASSWORD", None):
             session.permanent = True
             session["user_id"] = 0
             session["user_name"] = "Administrator"
@@ -846,12 +991,22 @@ def login():
             flash(t("login_success"), "success")
             return redirect(url_for("admin_dashboard"))
 
-        conn = get_db_connection()
-        cursor = conn.cursor(dictionary=True)
-        cursor.execute("SELECT * FROM users WHERE email = %s", (email,))
-        user = cursor.fetchone()
-        cursor.close()
-        conn.close()
+        conn = None
+        cursor = None
+        try:
+            conn = get_db_connection()
+            cursor = conn.cursor(dictionary=True)
+            cursor.execute("SELECT * FROM users WHERE email = %s", (email,))
+            user = cursor.fetchone()
+        except Exception as e:
+            log.exception("Login DB error")
+            flash("Login temporarily unavailable. Please try again.", "error")
+            return render_template("login.html"), 503
+        finally:
+            if cursor:
+                cursor.close()
+            if conn:
+                conn.close()
 
         if user and check_password_hash(user["password"], password):
             session.permanent = True
@@ -861,13 +1016,13 @@ def login():
             if user.get("language"):
                 session["language"] = user["language"]
             flash(t("login_success"), "success")
-
             if session["user_role"] == "admin":
                 return redirect(url_for("admin_dashboard"))
             return redirect(url_for("voice_to_procedure"))
 
+        # Single flash on failure — return 401 so client knows it failed
         flash(t("invalid_login"), "error")
-        return redirect(url_for("login"))
+        return render_template("login.html"), 401
 
     return render_template("login.html")
 
@@ -881,177 +1036,202 @@ def logout():
 @app.route("/dashboard")
 @login_required
 def dashboard():
-    conn = get_db_connection()
-    cursor = conn.cursor(dictionary=True)
+    conn = None
+    cursor = None
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
 
-    cursor.execute(
-        "SELECT procedure_id, title, category, created_at FROM procedures "
-        "WHERE user_id = %s ORDER BY created_at DESC",
-        (session["user_id"],)
-    )
-    procedures = cursor.fetchall()
+        cursor.execute(
+            "SELECT procedure_id, title, category, created_at FROM procedures "
+            "WHERE user_id = %s ORDER BY created_at DESC",
+            (session["user_id"],)
+        )
+        procedures = cursor.fetchall()
 
-    cursor.execute(
-        "SELECT COUNT(*) AS total FROM procedures WHERE user_id = %s",
-        (session["user_id"],)
-    )
-    total = cursor.fetchone()["total"]
+        cursor.execute(
+            "SELECT COUNT(*) AS total FROM procedures WHERE user_id = %s",
+            (session["user_id"],)
+        )
+        total = cursor.fetchone()["total"]
 
-    cursor.execute(
-        "SELECT COUNT(*) AS total FROM procedure_steps "
-        "WHERE procedure_id IN (SELECT procedure_id FROM procedures WHERE user_id = %s)",
-        (session["user_id"],)
-    )
-    total_steps = cursor.fetchone()["total"]
+        cursor.execute(
+            "SELECT COUNT(*) AS total FROM procedure_steps "
+            "WHERE procedure_id IN (SELECT procedure_id FROM procedures WHERE user_id = %s)",
+            (session["user_id"],)
+        )
+        total_steps = cursor.fetchone()["total"]
 
-    cursor.execute(
-        "SELECT COUNT(*) AS total FROM procedure_warnings "
-        "WHERE procedure_id IN (SELECT procedure_id FROM procedures WHERE user_id = %s)",
-        (session["user_id"],)
-    )
-    total_warnings = cursor.fetchone()["total"]
+        cursor.execute(
+            "SELECT COUNT(*) AS total FROM procedure_warnings "
+            "WHERE procedure_id IN (SELECT procedure_id FROM procedures WHERE user_id = %s)",
+            (session["user_id"],)
+        )
+        total_warnings = cursor.fetchone()["total"]
 
-    cursor.close()
-    conn.close()
-
-    return render_template(
-        "dashboard.html",
-        procedures=procedures,
-        total=total,
-        total_steps=total_steps,
-        total_warnings=total_warnings
-    )
+        return render_template(
+            "dashboard.html",
+            procedures=procedures,
+            total=total,
+            total_steps=total_steps,
+            total_warnings=total_warnings
+        )
+    finally:
+        if cursor:
+            cursor.close()
+        if conn:
+            conn.close()
 
 
 @app.route("/profile")
 @login_required
 def profile():
-    conn = get_db_connection()
-    cursor = conn.cursor(dictionary=True)
+    conn = None
+    cursor = None
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
 
-    cursor.execute(
-        "SELECT user_id, name, email, role, language, created_at "
-        "FROM users WHERE user_id = %s",
-        (session["user_id"],)
-    )
-    user = cursor.fetchone()
+        cursor.execute(
+            "SELECT user_id, name, email, role, language, created_at "
+            "FROM users WHERE user_id = %s",
+            (session["user_id"],)
+        )
+        user = cursor.fetchone()
 
-    if not user:
-        cursor.close()
-        conn.close()
-        flash("User not found.", "error")
-        return redirect(url_for("dashboard"))
+        if not user:
+            flash("User not found.", "error")
+            return redirect(url_for("dashboard"))
 
-    cursor.execute(
-        "SELECT COUNT(*) AS total FROM procedures WHERE user_id = %s",
-        (session["user_id"],)
-    )
-    total = cursor.fetchone()["total"]
+        cursor.execute(
+            "SELECT COUNT(*) AS total FROM procedures WHERE user_id = %s",
+            (session["user_id"],)
+        )
+        total = cursor.fetchone()["total"]
 
-    cursor.close()
-    conn.close()
-
-    return render_template("profile.html", user=user, total=total)
+        return render_template("profile.html", user=user, total=total)
+    finally:
+        if cursor:
+            cursor.close()
+        if conn:
+            conn.close()
 
 
 @app.route("/admin")
 @admin_required
 def admin_dashboard():
-    conn = get_db_connection()
-    cursor = conn.cursor(dictionary=True)
+    conn = None
+    cursor = None
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
 
-    cursor.execute("SELECT user_id, name, email, role, language, created_at FROM users ORDER BY created_at DESC")
-    users = cursor.fetchall()
+        cursor.execute(
+            "SELECT user_id, name, email, role, language, created_at "
+            "FROM users ORDER BY created_at DESC"
+        )
+        users = cursor.fetchall()
 
-    cursor.execute("SELECT COUNT(*) AS total FROM users")
-    total_users = cursor.fetchone()["total"]
+        cursor.execute("SELECT COUNT(*) AS total FROM users")
+        total_users = cursor.fetchone()["total"]
 
-    cursor.execute("SELECT COUNT(*) AS total FROM procedures")
-    total_procedures = cursor.fetchone()["total"]
+        cursor.execute("SELECT COUNT(*) AS total FROM procedures")
+        total_procedures = cursor.fetchone()["total"]
 
-    cursor.execute(
-        "SELECT p.procedure_id, p.title, p.category, p.created_at, u.name AS user_name "
-        "FROM procedures p JOIN users u ON p.user_id = u.user_id "
-        "ORDER BY p.created_at DESC LIMIT 50"
-    )
-    procedures = cursor.fetchall()
+        cursor.execute(
+            "SELECT p.procedure_id, p.title, p.category, p.created_at, u.name AS user_name "
+            "FROM procedures p JOIN users u ON p.user_id = u.user_id "
+            "ORDER BY p.created_at DESC LIMIT 50"
+        )
+        procedures = cursor.fetchall()
 
-    cursor.execute("SELECT COUNT(*) AS total FROM procedure_steps")
-    total_steps = cursor.fetchone()["total"]
+        cursor.execute("SELECT COUNT(*) AS total FROM procedure_steps")
+        total_steps = cursor.fetchone()["total"]
 
-    cursor.execute("SELECT COUNT(*) AS total FROM procedure_warnings")
-    total_warnings = cursor.fetchone()["total"]
+        cursor.execute("SELECT COUNT(*) AS total FROM procedure_warnings")
+        total_warnings = cursor.fetchone()["total"]
 
-    cursor.close()
-    conn.close()
+        return render_template(
+            "admin_dashboard.html",
+            users=users,
+            procedures=procedures,
+            total_users=total_users,
+            total_procedures=total_procedures,
+            total_steps=total_steps,
+            total_warnings=total_warnings
+        )
+    finally:
+        if cursor:
+            cursor.close()
+        if conn:
+            conn.close()
 
-    return render_template(
-        "admin_dashboard.html",
-        users=users,
-        procedures=procedures,
-        total_users=total_users,
-        total_procedures=total_procedures,
-        total_steps=total_steps,
-        total_warnings=total_warnings
-    )
-
-
-# ---------------- FRIEND TRANSLATOR PAGE ----------------
 
 @app.route("/translator")
 @login_required
 def translator():
-    conn = get_db_connection()
-    cursor = conn.cursor(dictionary=True)
-    cursor.execute(
-        "SELECT translation_id, source_text, source_lang, translated_text, target_lang, created_at "
-        "FROM translations WHERE user_id = %s ORDER BY created_at DESC LIMIT 20",
-        (session["user_id"],)
-    )
-    saved = cursor.fetchall()
-    cursor.close()
-    conn.close()
-    return render_template("translator.html", saved=saved)
+    conn = None
+    cursor = None
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute(
+            "SELECT translation_id, source_text, source_lang, translated_text, target_lang, created_at "
+            "FROM translations WHERE user_id = %s ORDER BY created_at DESC LIMIT 20",
+            (session["user_id"],)
+        )
+        saved = cursor.fetchall()
+        return render_template("translator.html", saved=saved)
+    finally:
+        if cursor:
+            cursor.close()
+        if conn:
+            conn.close()
 
 
-
-# ---------------- VOICE → DETAILS → GENERATE ----------------
-
+# ------------------------------------------------------------------
+# VOICE -> DETAILS -> GENERATE
+# ------------------------------------------------------------------
 @app.route("/voice-to-procedure", methods=["GET", "POST"])
 @login_required
 def voice_to_procedure():
     if request.method == "POST":
         transcript = request.form.get("transcript", "").strip()
+        raw_path = None
+        wav_path = None
 
         if not transcript and "audio" in request.files:
             audio_file = request.files["audio"]
             if audio_file and audio_file.filename != "":
                 try:
+                    ext = os.path.splitext(secure_filename(audio_file.filename))[1].lower() or ".webm"
+                    if ext not in (".webm", ".mp4", ".m4a", ".ogg", ".wav", ".mp3"):
+                        ext = ".webm"
+
                     upload_dir = os.path.join(os.getcwd(), "generated_pdfs")
                     os.makedirs(upload_dir, exist_ok=True)
 
-                    raw_path = os.path.join(upload_dir, f"voice_{uuid.uuid4().hex}.webm")
+                    raw_path = os.path.join(upload_dir, f"voice_{uuid.uuid4().hex}{ext}")
                     audio_file.save(raw_path)
 
-                    wav_path = raw_path.replace(".webm", ".wav")
-
-                    try:
+                    if ext == ".wav":
+                        wav_path = raw_path
+                    else:
+                        wav_path = os.path.join(upload_dir, f"voice_{uuid.uuid4().hex}.wav")
                         from pydub import AudioSegment
                         if FFMPEG_PATH:
                             AudioSegment.converter = FFMPEG_PATH
                         AudioSegment.from_file(raw_path).export(wav_path, format="wav")
-                    except Exception as e:
-                        raise Exception("FFmpeg conversion failed. Check FFmpeg PATH. Error: " + str(e))
 
                     transcript = transcribe_audio_file(wav_path, lang=get_lang())
-
-                    for p in [raw_path, wav_path]:
-                        if os.path.exists(p):
-                            os.remove(p)
-
                 except Exception as e:
+                    log.exception("Voice transcription failed")
                     flash(f"Audio transcription failed: {e}", "error")
                     return redirect(url_for("voice_to_procedure"))
+                finally:
+                    if wav_path and wav_path != raw_path:
+                        _safe_remove(wav_path)
+                    _safe_remove(raw_path)
 
         if not transcript:
             flash("Transcript is required.", "error")
@@ -1077,38 +1257,48 @@ def procedure_details():
 
         generated_text, steps, warnings, keywords = generate_procedure(transcript)
 
-        conn = get_db_connection()
-        cursor = conn.cursor(dictionary=True)
+        conn = None
+        cursor = None
+        try:
+            conn = get_db_connection()
+            cursor = conn.cursor(dictionary=True)
 
-        cursor.execute(
-            "INSERT INTO procedures (user_id, title, category, original_text, generated_text) "
-            "VALUES (%s, %s, %s, %s, %s)",
-            (session["user_id"], title, category, transcript, generated_text)
-        )
-        procedure_id = cursor.lastrowid
-
-        for s in steps:
             cursor.execute(
-                "INSERT INTO procedure_steps (procedure_id, step_number, description, step_type) "
-                "VALUES (%s, %s, %s, %s)",
-                (procedure_id, s["step_number"], s["description"], s["step_type"])
+                "INSERT INTO procedures (user_id, title, category, original_text, generated_text) "
+                "VALUES (%s, %s, %s, %s, %s)",
+                (session["user_id"], title, category, transcript, generated_text)
             )
+            procedure_id = cursor.lastrowid
 
-        for w in warnings:
-            cursor.execute(
-                "INSERT INTO procedure_warnings (procedure_id, warning_text) "
-                "VALUES (%s, %s)",
-                (procedure_id, w)
-            )
+            for s in steps:
+                cursor.execute(
+                    "INSERT INTO procedure_steps (procedure_id, step_number, description, step_type) "
+                    "VALUES (%s, %s, %s, %s)",
+                    (procedure_id, s["step_number"], s["description"], s["step_type"])
+                )
 
-        conn.commit()
-        cursor.close()
-        conn.close()
+            for w in warnings:
+                cursor.execute(
+                    "INSERT INTO procedure_warnings (procedure_id, warning_text) "
+                    "VALUES (%s, %s)",
+                    (procedure_id, w)
+                )
 
-        session.pop("pending_transcript", None)
-
-        flash(t("voice_success"), "success")
-        return redirect(url_for("procedure_result", procedure_id=procedure_id))
+            conn.commit()
+            session.pop("pending_transcript", None)
+            flash(t("voice_success"), "success")
+            return redirect(url_for("procedure_result", procedure_id=procedure_id))
+        except Exception as e:
+            log.exception("Procedure save error")
+            if conn:
+                conn.rollback()
+            flash("Could not save procedure. Please try again.", "error")
+            return redirect(url_for("procedure_details"))
+        finally:
+            if cursor:
+                cursor.close()
+            if conn:
+                conn.close()
 
     transcript = session.get("pending_transcript", "")
     if not transcript:
@@ -1125,164 +1315,191 @@ def create_alias():
 @app.route("/procedure/<int:procedure_id>/result")
 @login_required
 def procedure_result(procedure_id):
-    conn = get_db_connection()
-    cursor = conn.cursor(dictionary=True)
+    conn = None
+    cursor = None
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
 
-    cursor.execute(
-        "SELECT * FROM procedures WHERE procedure_id = %s AND user_id = %s",
-        (procedure_id, session["user_id"])
-    )
-    procedure = cursor.fetchone()
+        cursor.execute(
+            "SELECT * FROM procedures WHERE procedure_id = %s AND user_id = %s",
+            (procedure_id, session["user_id"])
+        )
+        procedure = cursor.fetchone()
 
-    if not procedure:
-        cursor.close()
-        conn.close()
-        flash(t("not_found"), "error")
-        return redirect(url_for("dashboard"))
+        if not procedure:
+            flash(t("not_found"), "error")
+            return redirect(url_for("dashboard"))
 
-    cursor.execute(
-        "SELECT * FROM procedure_steps WHERE procedure_id = %s ORDER BY step_number",
-        (procedure_id,)
-    )
-    steps = cursor.fetchall()
+        cursor.execute(
+            "SELECT * FROM procedure_steps WHERE procedure_id = %s ORDER BY step_number",
+            (procedure_id,)
+        )
+        steps = cursor.fetchall()
 
-    cursor.execute(
-        "SELECT * FROM procedure_warnings WHERE procedure_id = %s",
-        (procedure_id,)
-    )
-    warnings = cursor.fetchall()
+        cursor.execute(
+            "SELECT * FROM procedure_warnings WHERE procedure_id = %s",
+            (procedure_id,)
+        )
+        warnings = cursor.fetchall()
 
-    cursor.close()
-    conn.close()
+        keywords = nlp_extract_keywords(procedure["original_text"] or "")
 
-    keywords = nlp_extract_keywords(procedure["original_text"] or "")
-
-    return render_template(
-        "procedure_result.html",
-        procedure=procedure,
-        steps=steps,
-        warnings=warnings,
-        keywords=keywords
-    )
+        return render_template(
+            "procedure_result.html",
+            procedure=procedure,
+            steps=steps,
+            warnings=warnings,
+            keywords=keywords
+        )
+    finally:
+        if cursor:
+            cursor.close()
+        if conn:
+            conn.close()
 
 
 @app.route("/procedure/<int:procedure_id>")
 @login_required
 def view_procedure(procedure_id):
-    conn = get_db_connection()
-    cursor = conn.cursor(dictionary=True)
+    conn = None
+    cursor = None
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
 
-    cursor.execute(
-        "SELECT * FROM procedures WHERE procedure_id = %s AND user_id = %s",
-        (procedure_id, session["user_id"])
-    )
-    procedure = cursor.fetchone()
+        cursor.execute(
+            "SELECT * FROM procedures WHERE procedure_id = %s AND user_id = %s",
+            (procedure_id, session["user_id"])
+        )
+        procedure = cursor.fetchone()
 
-    if not procedure:
-        cursor.close()
-        conn.close()
-        flash(t("not_found"), "error")
-        return redirect(url_for("dashboard"))
+        if not procedure:
+            flash(t("not_found"), "error")
+            return redirect(url_for("dashboard"))
 
-    cursor.execute(
-        "SELECT * FROM procedure_steps WHERE procedure_id = %s ORDER BY step_number",
-        (procedure_id,)
-    )
-    steps = cursor.fetchall()
+        cursor.execute(
+            "SELECT * FROM procedure_steps WHERE procedure_id = %s ORDER BY step_number",
+            (procedure_id,)
+        )
+        steps = cursor.fetchall()
 
-    cursor.execute(
-        "SELECT * FROM procedure_warnings WHERE procedure_id = %s",
-        (procedure_id,)
-    )
-    warnings = cursor.fetchall()
+        cursor.execute(
+            "SELECT * FROM procedure_warnings WHERE procedure_id = %s",
+            (procedure_id,)
+        )
+        warnings = cursor.fetchall()
 
-    cursor.close()
-    conn.close()
+        return render_template(
+            "view_procedure.html",
+            procedure=procedure,
+            steps=steps,
+            warnings=warnings
+        )
+    finally:
+        if cursor:
+            cursor.close()
+        if conn:
+            conn.close()
 
-    return render_template(
-        "view_procedure.html",
-        procedure=procedure,
-        steps=steps,
-        warnings=warnings
-    )
 
-
-# ---------------- INIT DB (TEMPORARY) ----------------
+# ------------------------------------------------------------------
+# INIT DB (protected by token)
+# ------------------------------------------------------------------
 @app.route("/init-db")
 def init_db():
-    conn = get_db_connection()
-    cursor = conn.cursor()
+    expected = os.environ.get("INIT_DB_TOKEN", "")
+    provided = request.args.get("token", "") or request.headers.get("X-Init-Token", "")
+    if not expected or provided != expected:
+        return jsonify({"error": "Forbidden"}), 403
 
-    cursor.execute("""
-    CREATE TABLE IF NOT EXISTS users (
-        user_id INT AUTO_INCREMENT PRIMARY KEY,
-        name VARCHAR(100) NOT NULL,
-        email VARCHAR(150) UNIQUE NOT NULL,
-        password VARCHAR(255) NOT NULL,
-        role VARCHAR(20) DEFAULT 'user',
-        language VARCHAR(10) DEFAULT 'en',
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    )
-    """)
+    conn = None
+    cursor = None
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor()
 
-    cursor.execute("""
-    CREATE TABLE IF NOT EXISTS procedures (
-        procedure_id INT AUTO_INCREMENT PRIMARY KEY,
-        user_id INT NOT NULL,
-        title VARCHAR(200) NOT NULL,
-        category VARCHAR(100),
-        original_text TEXT NOT NULL,
-        generated_text TEXT,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
-    )
-    """)
+        cursor.execute("""
+        CREATE TABLE IF NOT EXISTS users (
+            user_id INT AUTO_INCREMENT PRIMARY KEY,
+            name VARCHAR(100) NOT NULL,
+            email VARCHAR(150) UNIQUE NOT NULL,
+            password VARCHAR(255) NOT NULL,
+            role VARCHAR(20) DEFAULT 'user',
+            language VARCHAR(10) DEFAULT 'en',
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+        """)
 
-    cursor.execute("""
-    CREATE TABLE IF NOT EXISTS procedure_steps (
-        step_id INT AUTO_INCREMENT PRIMARY KEY,
-        procedure_id INT NOT NULL,
-        step_number INT NOT NULL,
-        description TEXT NOT NULL,
-        step_type VARCHAR(30) DEFAULT 'normal',
-        FOREIGN KEY (procedure_id) REFERENCES procedures(procedure_id) ON DELETE CASCADE
-    )
-    """)
+        cursor.execute("""
+        CREATE TABLE IF NOT EXISTS procedures (
+            procedure_id INT AUTO_INCREMENT PRIMARY KEY,
+            user_id INT NOT NULL,
+            title VARCHAR(200) NOT NULL,
+            category VARCHAR(100),
+            original_text TEXT NOT NULL,
+            generated_text TEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+        )
+        """)
 
-    cursor.execute("""
-    CREATE TABLE IF NOT EXISTS procedure_warnings (
-        warning_id INT AUTO_INCREMENT PRIMARY KEY,
-        procedure_id INT NOT NULL,
-        warning_text TEXT NOT NULL,
-        FOREIGN KEY (procedure_id) REFERENCES procedures(procedure_id) ON DELETE CASCADE
-    )
-    """)
+        cursor.execute("""
+        CREATE TABLE IF NOT EXISTS procedure_steps (
+            step_id INT AUTO_INCREMENT PRIMARY KEY,
+            procedure_id INT NOT NULL,
+            step_number INT NOT NULL,
+            description TEXT NOT NULL,
+            step_type VARCHAR(30) DEFAULT 'normal',
+            FOREIGN KEY (procedure_id) REFERENCES procedures(procedure_id) ON DELETE CASCADE
+        )
+        """)
 
-    cursor.execute("""
-    CREATE TABLE IF NOT EXISTS translations (
-        translation_id INT AUTO_INCREMENT PRIMARY KEY,
-        user_id INT NOT NULL,
-        source_text TEXT NOT NULL,
-        source_lang VARCHAR(20),
-        translated_text TEXT NOT NULL,
-        target_lang VARCHAR(20),
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
-    )
-    """)
+        cursor.execute("""
+        CREATE TABLE IF NOT EXISTS procedure_warnings (
+            warning_id INT AUTO_INCREMENT PRIMARY KEY,
+            procedure_id INT NOT NULL,
+            warning_text TEXT NOT NULL,
+            FOREIGN KEY (procedure_id) REFERENCES procedures(procedure_id) ON DELETE CASCADE
+        )
+        """)
 
-    conn.commit()
-    cursor.close()
-    conn.close()
-    return "Database tables created successfully!"
+        cursor.execute("""
+        CREATE TABLE IF NOT EXISTS translations (
+            translation_id INT AUTO_INCREMENT PRIMARY KEY,
+            user_id INT NOT NULL,
+            source_text TEXT NOT NULL,
+            source_lang VARCHAR(20),
+            translated_text TEXT NOT NULL,
+            target_lang VARCHAR(20),
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+        )
+        """)
+
+        conn.commit()
+        return "Database tables created successfully!"
+    except Exception as e:
+        log.exception("init-db failed")
+        return jsonify({"error": str(e)}), 500
+    finally:
+        if cursor:
+            cursor.close()
+        if conn:
+            conn.close()
 
 
-
-# ---------------- PWA SERVICE WORKER ----------------
+# ------------------------------------------------------------------
+# PWA SERVICE WORKER
+# ------------------------------------------------------------------
 @app.route("/sw.js")
 def service_worker():
     return app.send_static_file("sw.js")
 
+
+# ------------------------------------------------------------------
+# MAIN
+# ------------------------------------------------------------------
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
     app.run(debug=False, host="0.0.0.0", port=port)

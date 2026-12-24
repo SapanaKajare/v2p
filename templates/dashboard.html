@@ -5,175 +5,399 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ t('dashboard') }} - {{ t('app_name') }}</title>
     <style>
+        :root {
+            --bg-base: #070a12;
+            --bg-surface: #0e1422;
+            --bg-elevated: #141c2f;
+            --bg-input: #0a0f1c;
+            --border-subtle: #1e293b;
+            --border-focus: #3b82f6;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --accent-blue: #3b82f6;
+            --accent-indigo: #6366f1;
+            --accent-green: #10b981;
+            --accent-amber: #f59e0b;
+            --accent-red: #ef4444;
+            --radius-sm: 8px;
+            --radius-md: 12px;
+            --radius-lg: 16px;
+            --shadow-card: 0 4px 24px rgba(0, 0, 0, 0.35);
+        }
+
         * { margin: 0; padding: 0; box-sizing: border-box; }
+
         body {
-            font-family: "Segoe UI", Arial, sans-serif;
-            background: #0b0f19;
-            color: #e5e7eb;
+            font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg-base);
+            color: var(--text-primary);
             min-height: 100vh;
             display: flex;
             flex-direction: column;
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
         }
+
+        /* ---------- NAVBAR ---------- */
         .navbar {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            background: #05070d;
-            padding: 14px 28px;
-            border-bottom: 1px solid #1f2937;
+            background: rgba(7, 10, 18, 0.85);
+            backdrop-filter: blur(12px);
+            padding: 14px 32px;
+            border-bottom: 1px solid var(--border-subtle);
+            position: sticky;
+            top: 0;
+            z-index: 100;
             flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
             gap: 10px;
-        }
-        .navbar .brand a {
-            color: #fff;
-            font-size: 22px;
-            font-weight: 800;
             text-decoration: none;
-            letter-spacing: 1px;
         }
+        .brand-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-indigo));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            box-shadow: 0 4px 14px rgba(59, 130, 246, 0.35);
+        }
+        .brand-text {
+            color: #fff;
+            font-size: 19px;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+        }
+
         .navbar nav {
             display: flex;
             align-items: center;
-            gap: 16px;
+            gap: 6px;
             flex-wrap: wrap;
         }
         .navbar nav a {
-            color: #9ca3af;
+            color: var(--text-secondary);
             text-decoration: none;
-            font-size: 14px;
+            font-size: 13.5px;
             font-weight: 500;
+            padding: 8px 14px;
+            border-radius: var(--radius-sm);
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
         }
-        .navbar nav a:hover, .navbar nav a.active { color: #60a5fa; }
+        .navbar nav a:hover {
+            color: var(--text-primary);
+            background: var(--bg-elevated);
+        }
+        .navbar nav a.active {
+            color: #fff;
+            background: var(--accent-blue);
+            box-shadow: 0 2px 12px rgba(59, 130, 246, 0.35);
+        }
+        .navbar nav a.danger:hover {
+            color: #fca5a5;
+            background: rgba(239, 68, 68, 0.1);
+        }
 
+        /* ---------- MAIN CONTAINER ---------- */
         .container {
             flex: 1;
-            max-width: 1100px;
+            max-width: 1180px;
             width: 100%;
-            margin: 24px auto;
-            padding: 0 16px;
+            margin: 28px auto;
+            padding: 0 20px 40px;
         }
 
+        /* ---------- SECURITY BANNER ---------- */
         .banner {
-            background: #172554;
-            border: 1px solid #1d4ed8;
+            background: linear-gradient(90deg, rgba(23, 37, 84, 0.85), rgba(30, 41, 59, 0.85));
+            border: 1px solid rgba(59, 130, 246, 0.35);
             color: #bfdbfe;
-            padding: 12px 16px;
-            border-radius: 12px;
-            font-size: 13.5px;
-            margin-bottom: 18px;
+            padding: 12px 18px;
+            border-radius: var(--radius-md);
+            font-size: 13px;
+            margin-bottom: 22px;
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 10px;
+            font-weight: 500;
         }
 
+        /* ---------- HERO SECTION ---------- */
         .hero {
-            background: linear-gradient(135deg, #111827 0%, #1e293b 100%);
-            border: 1px solid #1f2937;
-            border-radius: 16px;
-            padding: 24px;
-            margin-bottom: 20px;
+            background: linear-gradient(135deg, #10192d 0%, #16233f 55%, #0f172a 100%);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            padding: 28px 30px;
+            margin-bottom: 24px;
             display: flex;
             justify-content: space-between;
             align-items: center;
             flex-wrap: wrap;
-            gap: 14px;
+            gap: 18px;
+            position: relative;
+            overflow: hidden;
+            box-shadow: var(--shadow-card);
+        }
+        .hero::before {
+            content: "";
+            position: absolute;
+            top: -60px;
+            right: -60px;
+            width: 220px;
+            height: 220px;
+            background: radial-gradient(circle, rgba(59, 130, 246, 0.22), transparent 70%);
+            border-radius: 50%;
+            pointer-events: none;
         }
         .hero h1 {
-            font-size: 24px;
-            color: #f9fafb;
-            margin-bottom: 4px;
+            font-size: 26px;
+            font-weight: 800;
+            color: #fff;
+            margin-bottom: 6px;
+            letter-spacing: -0.3px;
         }
         .hero p {
-            color: #9ca3af;
+            color: var(--text-secondary);
             font-size: 14px;
         }
+        .hero-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            position: relative;
+            z-index: 1;
+        }
 
+        /* ---------- BUTTONS ---------- */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            background: linear-gradient(135deg, var(--accent-blue), #2563eb);
+            color: #fff;
+            padding: 11px 18px;
+            border-radius: var(--radius-sm);
+            border: none;
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 13.5px;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 14px rgba(37, 99, 235, 0.3);
+            white-space: nowrap;
+        }
+        .btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(37, 99, 235, 0.45);
+        }
+        .btn.secondary {
+            background: var(--bg-elevated);
+            color: var(--text-primary);
+            border: 1px solid var(--border-subtle);
+            box-shadow: none;
+        }
+        .btn.secondary:hover {
+            background: #1e293b;
+            border-color: #334155;
+            box-shadow: none;
+        }
+        .btn.sm {
+            padding: 7px 12px;
+            font-size: 12.5px;
+            border-radius: 7px;
+        }
+
+        /* ---------- STATS GRID ---------- */
         .stats-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 14px;
-            margin-bottom: 22px;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 16px;
+            margin-bottom: 26px;
         }
         .stat-card {
-            background: #111827;
-            border: 1px solid #1f2937;
-            border-radius: 14px;
-            padding: 18px 20px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            padding: 20px;
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            transition: transform 0.2s, border-color 0.2s;
+            box-shadow: var(--shadow-card);
+        }
+        .stat-card:hover {
+            border-color: #334155;
+            transform: translateY(-2px);
         }
         .stat-label {
-            font-size: 11px;
+            font-size: 11.5px;
             text-transform: uppercase;
             letter-spacing: 0.8px;
-            color: #9ca3af;
+            color: var(--text-muted);
             margin-bottom: 8px;
             font-weight: 700;
         }
         .stat-value {
-            font-size: 28px;
+            font-size: 32px;
             font-weight: 800;
-            color: #f9fafb;
+            color: #fff;
+            line-height: 1.1;
         }
+        .stat-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            flex-shrink: 0;
+        }
+        .stat-icon.blue { background: rgba(59, 130, 246, 0.15); color: #60a5fa; }
+        .stat-icon.purple { background: rgba(139, 92, 246, 0.15); color: #a78bfa; }
+        .stat-icon.amber { background: rgba(245, 158, 11, 0.15); color: #fbbf24; }
+        .stat-icon.green { background: rgba(16, 185, 129, 0.15); color: #34d399; }
 
+        /* ---------- PANELS ---------- */
         .panel {
-            background: #111827;
-            border: 1px solid #1f2937;
-            border-radius: 16px;
-            padding: 22px;
-            margin-bottom: 24px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            padding: 24px;
+            margin-bottom: 26px;
+            box-shadow: var(--shadow-card);
         }
         .panel-header {
             display: flex;
             justify-content: space-between;
             align-items: center;
             flex-wrap: wrap;
-            gap: 10px;
-            margin-bottom: 14px;
+            gap: 12px;
+            margin-bottom: 18px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid var(--border-subtle);
         }
         .panel-header h2 {
-            font-size: 18px;
-            color: #f9fafb;
+            font-size: 17px;
+            font-weight: 700;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .count-pill {
+            background: var(--bg-elevated);
+            color: var(--text-secondary);
+            font-size: 12px;
+            font-weight: 700;
+            padding: 3px 10px;
+            border-radius: 999px;
+            border: 1px solid var(--border-subtle);
         }
 
+        /* ---------- SEARCH ---------- */
+        .search-wrapper {
+            position: relative;
+            margin-bottom: 16px;
+        }
+        .search-icon {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            font-size: 14px;
+            pointer-events: none;
+        }
         .search-input {
             width: 100%;
-            background: #0b0f19;
-            border: 1px solid #374151;
-            border-radius: 10px;
-            padding: 10px 14px;
-            color: #e5e7eb;
+            background: var(--bg-input);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-sm);
+            padding: 11px 14px 11px 40px;
+            color: var(--text-primary);
             font-size: 13.5px;
-            margin-bottom: 14px;
             outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
         }
         .search-input:focus {
-            border-color: #3b82f6;
+            border-color: var(--border-focus);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18);
         }
 
+        /* ---------- PROCEDURE ITEMS ---------- */
         .proc-item {
-            background: #0b0f19;
-            border: 1px solid #1f2937;
-            border-radius: 12px;
-            padding: 14px 16px;
-            margin-bottom: 10px;
+            background: var(--bg-input);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            padding: 16px 18px;
+            margin-bottom: 12px;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            gap: 12px;
+            gap: 14px;
             flex-wrap: wrap;
-            transition: border-color 0.2s;
+            transition: all 0.2s;
         }
         .proc-item:hover {
-            border-color: #3b82f6;
+            border-color: var(--accent-blue);
+            background: #0d1424;
+        }
+        .proc-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex: 1;
+            min-width: 220px;
+        }
+        .proc-badge-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            background: rgba(59, 130, 246, 0.12);
+            color: #60a5fa;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            flex-shrink: 0;
         }
         .proc-title {
-            font-size: 15.5px;
+            font-size: 15px;
             font-weight: 700;
-            color: #f9fafb;
+            color: #fff;
             margin-bottom: 4px;
         }
         .proc-meta {
             font-size: 12.5px;
-            color: #9ca3af;
+            color: var(--text-secondary);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+        }
+        .category-pill {
+            background: rgba(99, 102, 241, 0.14);
+            color: #a5b4fc;
+            padding: 2px 9px;
+            border-radius: 999px;
+            font-size: 11.5px;
+            font-weight: 600;
         }
         .proc-actions {
             display: flex;
@@ -181,83 +405,121 @@
             align-items: center;
         }
 
-        .btn {
-            display: inline-block;
-            background: #2563eb;
-            color: #fff;
-            padding: 10px 16px;
-            border-radius: 10px;
-            border: none;
-            text-decoration: none;
-            font-weight: 700;
-            font-size: 13px;
-            cursor: pointer;
-        }
-        .btn:hover { background: #1d4ed8; }
-        .btn.secondary { background: #1f2937; color: #e5e7eb; }
-        .btn.secondary:hover { background: #374151; }
-        .btn.sm { padding: 7px 12px; font-size: 12.5px; }
-
+        /* ---------- RECORDINGS GRID ---------- */
         .rec-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-            gap: 12px;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 16px;
         }
         .rec-card {
-            background: #0b0f19;
-            border: 1px solid #1f2937;
-            border-radius: 12px;
-            padding: 14px;
+            background: var(--bg-input);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            padding: 16px;
             display: flex;
             flex-direction: column;
+            gap: 12px;
+            transition: border-color 0.2s, transform 0.2s;
+        }
+        .rec-card:hover {
+            border-color: #334155;
+            transform: translateY(-2px);
+        }
+        .rec-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
             gap: 10px;
         }
         .rec-name {
             font-size: 13.5px;
             font-weight: 700;
-            color: #f9fafb;
-            word-break: break-all;
+            color: #fff;
+            word-break: break-word;
+            line-height: 1.35;
+        }
+        .rec-duration {
+            background: rgba(16, 185, 129, 0.14);
+            color: #34d399;
+            padding: 3px 9px;
+            border-radius: 999px;
+            font-size: 11.5px;
+            font-weight: 700;
+            white-space: nowrap;
+            flex-shrink: 0;
         }
         .rec-meta {
             font-size: 12px;
-            color: #9ca3af;
+            color: var(--text-muted);
         }
         audio {
             width: 100%;
-            height: 36px;
+            height: 38px;
+            border-radius: 8px;
         }
         .rec-actions {
             display: flex;
             gap: 8px;
-            justify-content: space-between;
-            align-items: center;
+            justify-content: flex-end;
         }
 
-        .empty {
-            color: #9ca3af;
-            font-size: 13.5px;
-            padding: 10px 0;
+        /* ---------- EMPTY STATE ---------- */
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+        .empty-state .empty-icon {
+            font-size: 38px;
+            margin-bottom: 10px;
+            display: block;
+            opacity: 0.6;
+        }
+        .empty-state strong {
+            display: block;
+            color: var(--text-secondary);
+            margin-bottom: 4px;
+            font-size: 15px;
         }
 
-        @media (max-width: 600px) {
-            .navbar { flex-direction: column; align-items: flex-start; padding: 12px 16px; }
-            .hero { padding: 18px; }
-            .hero h1 { font-size: 20px; }
-            .panel { padding: 16px; }
-            .proc-item { flex-direction: column; align-items: flex-start; }
+        /* ---------- RESPONSIVE ---------- */
+        @media (max-width: 768px) {
+            .navbar {
+                flex-direction: column;
+                align-items: flex-start;
+                padding: 12px 16px;
+                gap: 8px;
+            }
+            .navbar nav {
+                width: 100%;
+                overflow-x: auto;
+                padding-bottom: 4px;
+            }
+            .container { padding: 0 14px 30px; margin: 18px auto; }
+            .hero { padding: 20px; }
+            .hero h1 { font-size: 21px; }
+            .hero-actions { width: 100%; }
+            .hero-actions .btn { flex: 1; }
+            .panel { padding: 18px; }
+            .proc-item { flex-direction: column; align-items: stretch; }
             .proc-actions { width: 100%; justify-content: flex-end; }
+            .rec-grid { grid-template-columns: 1fr; }
         }
     </style>
 </head>
 <body>
     <header class="navbar">
-        <div class="brand"><a href="/">V2P</a></div>
+        <a href="/" class="brand">
+            <div class="brand-icon">🎙️</div>
+            <span class="brand-text">V2P</span>
+        </a>
         <nav>
             <a href="/voice-to-procedure">🎙️ {{ t('speak') }}</a>
             <a href="/translator">🌐 {{ t('friend_translator') }}</a>
             <a href="/dashboard" class="active">📊 {{ t('dashboard') }}</a>
             <a href="/profile">👤 {{ t('profile') }}</a>
-            <a href="/logout">🚪 {{ t('logout') }}</a>
+            <a href="/logout" class="danger">🚪 {{ t('logout') }}</a>
         </nav>
     </header>
 
@@ -268,56 +530,78 @@
 
         <section class="hero">
             <div>
-                <h1>{{ t('welcome') }}, {{ session.get('user_name', 'User') }}</h1>
+                <h1>{{ t('welcome') }}, {{ session.get('user_name', 'User') }} 👋</h1>
                 <p>{{ t('app_name') }} — {{ t('dashboard') }}</p>
             </div>
-            <a class="btn" href="/voice-to-procedure">+ {{ t('new_procedure') }}</a>
+            <div class="hero-actions">
+                <a class="btn" href="/voice-to-procedure">+ {{ t('new_procedure') }}</a>
+                <a class="btn secondary" href="/translator">🌐 {{ t('friend_translator') }}</a>
+            </div>
         </section>
 
-        <!-- Stats Cards -->
         <section class="stats-grid">
             <div class="stat-card">
-                <div class="stat-label">{{ t('procedures') }}</div>
-                <div class="stat-value">{{ total }}</div>
+                <div>
+                    <div class="stat-label">{{ t('procedures') }}</div>
+                    <div class="stat-value">{{ total }}</div>
+                </div>
+                <div class="stat-icon blue">📋</div>
             </div>
             <div class="stat-card">
-                <div class="stat-label">{{ t('steps') }}</div>
-                <div class="stat-value">{{ total_steps }}</div>
+                <div>
+                    <div class="stat-label">{{ t('steps') }}</div>
+                    <div class="stat-value">{{ total_steps }}</div>
+                </div>
+                <div class="stat-icon purple">🪜</div>
             </div>
             <div class="stat-card">
-                <div class="stat-label">{{ t('warnings') }}</div>
-                <div class="stat-value">{{ total_warnings }}</div>
+                <div>
+                    <div class="stat-label">{{ t('warnings') }}</div>
+                    <div class="stat-value">{{ total_warnings }}</div>
+                </div>
+                <div class="stat-icon amber">⚠️</div>
             </div>
             <div class="stat-card">
-                <div class="stat-label">{{ t('recordings') }}</div>
-                <div class="stat-value">{{ recordings|length }}</div>
+                <div>
+                    <div class="stat-label">{{ t('recordings') }}</div>
+                    <div class="stat-value">{{ recordings|length }}</div>
+                </div>
+                <div class="stat-icon green">🎧</div>
             </div>
         </section>
 
-        <!-- Procedures List -->
         <section class="panel">
             <div class="panel-header">
-                <h2>📋 {{ t('procedures') }}</h2>
+                <h2>
+                    📋 {{ t('procedures') }}
+                    <span class="count-pill">{{ procedures|length }}</span>
+                </h2>
                 <a class="btn sm" href="/voice-to-procedure">+ {{ t('new_procedure') }}</a>
             </div>
 
-            <input
-                type="text"
-                id="searchInput"
-                class="search-input"
-                placeholder="{{ t('search') }} {{ t('procedures')|lower }}..."
-                onkeyup="filterProcedures()"
-            >
-
             {% if procedures %}
+                <div class="search-wrapper">
+                    <span class="search-icon">🔍</span>
+                    <input
+                        type="text"
+                        id="searchInput"
+                        class="search-input"
+                        placeholder="{{ t('search') }} {{ t('procedures')|lower }}..."
+                        onkeyup="filterProcedures()"
+                    >
+                </div>
+
                 <div id="proceduresList">
                     {% for p in procedures %}
                     <div class="proc-item" data-title="{{ p.title|lower }}">
-                        <div>
-                            <div class="proc-title">{{ p.title }}</div>
-                            <div class="proc-meta">
-                                {{ t('category') }}: {{ p.category or '-' }} &nbsp;|&nbsp;
-                                {{ t('created') }}: {{ p.created_at }}
+                        <div class="proc-left">
+                            <div class="proc-badge-icon">📄</div>
+                            <div>
+                                <div class="proc-title">{{ p.title }}</div>
+                                <div class="proc-meta">
+                                    <span class="category-pill">{{ p.category or 'Uncategorized' }}</span>
+                                    <span>🕒 {{ p.created_at }}</span>
+                                </div>
                             </div>
                         </div>
                         <div class="proc-actions">
@@ -328,37 +612,47 @@
                     {% endfor %}
                 </div>
             {% else %}
-                <p class="empty">{{ t('no_procedures') }}</p>
+                <div class="empty-state">
+                    <span class="empty-icon">📭</span>
+                    <strong>{{ t('no_procedures') }}</strong>
+                    Record your first voice procedure to get started.
+                </div>
             {% endif %}
         </section>
 
-        <!-- Recordings Section -->
         <section class="panel">
             <div class="panel-header">
-                <h2>🎧 {{ t('recordings') }}</h2>
+                <h2>
+                    🎧 {{ t('recordings') }}
+                    <span class="count-pill">{{ recordings|length }}</span>
+                </h2>
             </div>
 
             {% if recordings %}
                 <div class="rec-grid">
                     {% for r in recordings %}
                     <div class="rec-card">
-                        <div class="rec-name">🎤 {{ r.filename or ('Recording #' ~ r.recording_id) }}</div>
-                        <div class="rec-meta">
-                            {{ t('created') }}: {{ r.created_at }} &nbsp;|&nbsp;
-                            {{ r.duration_sec or 0 }}s
+                        <div class="rec-top">
+                            <div class="rec-name">🎤 {{ r.filename or ('Recording #' ~ r.recording_id) }}</div>
+                            <span class="rec-duration">{{ r.duration_sec or 0 }}s</span>
                         </div>
+                        <div class="rec-meta">🕒 {{ r.created_at }}</div>
                         <audio controls preload="none" src="{{ url_for('recording_file', recording_id=r.recording_id) }}"></audio>
                         <div class="rec-actions">
                             <a class="btn sm secondary"
                                href="{{ url_for('recording_file', recording_id=r.recording_id, download=1) }}">
-                                ⬇️ {{ t('download_txt') }}
+                                ⬇️ Download
                             </a>
                         </div>
                     </div>
                     {% endfor %}
                 </div>
             {% else %}
-                <p class="empty">No voice recordings saved yet.</p>
+                <div class="empty-state">
+                    <span class="empty-icon">🎙️</span>
+                    <strong>No voice recordings saved yet.</strong>
+                    Start recording from the Speak page to see them here.
+                </div>
             {% endif %}
         </section>
     </main>
